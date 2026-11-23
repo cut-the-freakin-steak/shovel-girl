@@ -1,7 +1,6 @@
 # shovel girl
 
 little wario land 4/pizza tower inspired game.
-test commit
 
 ## credits
 
