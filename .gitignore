@@ -1,0 +1,3 @@
+*.bin
+build_bundles/build_bundles
+src/main
