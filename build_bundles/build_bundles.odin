@@ -12,8 +12,6 @@ DARWIN_TEMPLATE :: #load("platform_templates/mac_Info.plist")
 WINDOWS_TEMPLATE :: #load("platform_templates/windows_app.rc")
 
 LINUX_EXTENSION :: "desktop"
-DARWIN_EXTENSION :: "plist"
-WINDOWS_EXTENSION :: "rc"
 
 FILLED_TEMPLATES_OUT :: "filled_templates"
 ICON_FILES_OUT :: "icon_files"
@@ -137,7 +135,7 @@ parse_args :: proc(alloc: runtime.Allocator) -> (args: Args) {
 			case "--windows":
 				args.platform = Platform.Windows
 			case:
-				fmt.eprintfln("unknown argument: %v (put compiler flags after --", arg)
+				fmt.eprintfln("unknown argument: %v (put compiler flags after --)", arg)
 				fmt.println(help_text)
 				os.exit(1)
 			}
@@ -145,15 +143,13 @@ parse_args :: proc(alloc: runtime.Allocator) -> (args: Args) {
 	}
 
 	if args.platform == nil {
-		if len(os.args) <= 1 {
-			#partial switch ODIN_OS {
-			case .Linux:
-				args.platform = Platform.Linux
-			case .Windows:
-				args.platform = Platform.Windows
-			case .Darwin:
-				args.platform = Platform.Darwin
-			}
+		#partial switch ODIN_OS {
+		case .Linux:
+			args.platform = Platform.Linux
+		case .Windows:
+			args.platform = Platform.Windows
+		case .Darwin:
+			args.platform = Platform.Darwin
 		}
 	}
 
@@ -190,10 +186,9 @@ fill_template :: proc(
 	// get manifest.json and the useful data from it
 	root := manifest_json.(json.Object)
 
-	string_template := string(template_data)
+	filled_template = string(template_data)
 
 	comma_version: string
-	first_iteration := true
 	for key, value in root {
 		replacement_text: string
 		#partial switch v in value {
@@ -206,75 +201,61 @@ fill_template :: proc(
 		if key == "version" {
 			version_string := strings.trim_prefix(value.(json.String), "v")
 			if platform == Platform.Windows {
-				comma_version, _ = strings.replace_all(version_string, ".", ",", alloc)
-				new_string := []string{comma_version, ",0"}
-				comma_version = strings.concatenate(new_string, alloc)
-
-				if first_iteration {
-					filled_template, _ = strings.replace_all(
-						string_template,
-						"{{version_commas}}",
-						comma_version,
-						alloc,
-					)
-				} else {
-					filled_template, _ = strings.replace_all(
-						filled_template,
-						"{{version_commas}}",
-						comma_version,
-						alloc,
-					)
+				core := version_string
+				if i := strings.index_byte(core, '-'); i >= 0 {
+					core = core[:i]
 				}
+				parts, _ := strings.split(core, ".", context.temp_allocator)
+				nums := [4]string{"0", "0", "0", "0"}
+				for p, i in parts {
+					if i < 4 { nums[i] = p }
+				}
+				comma_version, _ = strings.join(nums[:], ",", alloc)
 
-				first_iteration = false
+				filled_template, _ = strings.replace_all(
+					filled_template,
+					"{{version_commas}}",
+					comma_version,
+					alloc,
+				)
 			}
 
 			replacement_text = version_string
 		}
 
-		if first_iteration {
+		if key == "icon" {
+			icon := root["icon"].(json.String)
+			icon_no_ext := slashpath.name(icon)
+			platform_icon: string
+
+			switch platform {
+			case .Darwin:
+				platform_icon = strings.concatenate({icon_no_ext, ".icns"}, context.temp_allocator)
+			case .Windows:
+				exec_dir, _ := os.get_executable_directory(context.temp_allocator)
+				exec_dir, _ = strings.replace_all(exec_dir, "\\", "/", context.temp_allocator)
+				platform_icon = strings.concatenate(
+					{exec_dir, "/", ICON_FILES_OUT, "/", icon_no_ext, ".ico"},
+					context.temp_allocator,
+				)
+
+			case .Linux:
+				platform_icon = icon_no_ext
+			}
+
 			filled_template, _ = strings.replace_all(
-				string_template,
+				filled_template,
+				fmt.tprintf("{{{{%v}}}}", key),
+				platform_icon,
+				alloc,
+			)
+		} else {
+			filled_template, _ = strings.replace_all(
+				filled_template,
 				fmt.tprintf("{{{{%v}}}}", key),
 				replacement_text,
 				alloc,
 			)
-
-			first_iteration = false
-		} else {
-			if key == "icon" {
-				icon := root["icon"].(json.String)
-				icon_no_ext := slashpath.name(icon)
-				platform_icon: string
-
-				switch platform {
-				case .Darwin:
-					platform_icon = strings.concatenate(
-						{icon_no_ext, ".icns"},
-						context.temp_allocator,
-					)
-				case .Windows:
-					platform_icon = strings.concatenate(
-						{icon_no_ext, ".ico"},
-						context.temp_allocator,
-					)
-				case .Linux: // nothing needs to be done :3
-				}
-
-				filled_template, _ = strings.replace_all(
-					filled_template,
-					fmt.tprintf("{{{{%v}}}}", key),
-					platform_icon,
-					alloc,
-				)
-			} else {
-				filled_template, _ = strings.replace_all(
-					filled_template,
-					fmt.tprintf("{{{{%v}}}}", key),
-					replacement_text,
-					alloc,
-				)
-			}
 		}
 	}
 
@@ -285,84 +266,82 @@ import "core:path/slashpath"
 
 // manifest_json here is the thing you get back from json.parse()
 make_icons :: proc(platform: Platform, manifest_json: json.Value) {
-	defer free_all(context.temp_allocator)
-
-	IMAGE_SIZES :: []u16{16, 32, 48, 128, 256, 512, 1024}
+	IMAGE_SIZES :: []u16{16, 32, 64, 128, 256, 512, 1024}
 
 	root := manifest_json.(json.Object)
 	icon := root["icon"].(json.String)
 	icon_no_ext := slashpath.name(icon)
 
-	os.mkdir_all(RESIZED_IMAGES_OUT)
-
-	// resize icon to all needed resolution sizes
-	{
-		magick_command := make([dynamic]string, context.temp_allocator)
-		append(&magick_command, "magick", icon)
-
-		for size, i in IMAGE_SIZES {
-			// this is some bs
-			image_sizes := IMAGE_SIZES
-
-			if image_sizes[i] == 1024 {
-				continue
-			}
-
-			out := fmt.tprintf("%v/icon_%vx%v.png", RESIZED_IMAGES_OUT, size, size)
-			out_x2 := fmt.tprintf("%v/icon_%vx%v@2x.png", RESIZED_IMAGES_OUT, size, size)
-			dimensions := fmt.tprintf("%vx%v", size, size)
-			dimensions_x2 := fmt.tprintf("%vx%v", image_sizes[i + 1], image_sizes[i + 1])
-
-			append(
-				&magick_command,
-				"(",
-				"-clone",
-				"0",
-				"-resize",
-				fmt.tprintf("%v>", dimensions),
-				"-write",
-				out,
-				"+delete",
-				")",
-			)
-
-			append(
-				&magick_command,
-				"(",
-				"-clone",
-				"0",
-				"-resize",
-				fmt.tprintf("%v>", dimensions_x2),
-				"-write",
-				out_x2,
-				"+delete",
-				")",
-			)
-		}
-		append(&magick_command, "null:")
-
-		magick_state, magick_stdout, magick_stderr, magick_err := os.process_exec(
-			{
-				// basically runs magick on the icon, and resizes it to all IMAGE_SIZES
-				command = magick_command[:],
-			},
-			context.allocator,
-		)
-		defer delete(magick_stdout)
-		defer delete(magick_stderr)
-
-		if magick_err != nil {
-			fmt.eprintln("couldn't launch magick (is it installed and in PATH?):", magick_err)
-			os.exit(1)
-		}
-		if magick_state.exit_code != 0 {
-			fmt.eprintln("magick failed:\n", string(magick_stderr))
-			os.exit(1)
-		}
-	}
-
 	switch platform {
 	case .Darwin:
+		os.mkdir_all(RESIZED_IMAGES_OUT)
+
+		// resize icon to all needed resolution sizes
+		{
+			magick_command := make([dynamic]string, context.temp_allocator)
+			append(&magick_command, "magick", icon)
+
+			for size, i in IMAGE_SIZES {
+				// this is some bs
+				image_sizes := IMAGE_SIZES
+
+				if image_sizes[i] == 1024 {
+					continue
+				}
+
+				out := fmt.tprintf("%v/icon_%vx%v.png", RESIZED_IMAGES_OUT, size, size)
+				out_x2 := fmt.tprintf("%v/icon_%vx%v@2x.png", RESIZED_IMAGES_OUT, size, size)
+				dimensions := fmt.tprintf("%vx%v", size, size)
+				dimensions_x2 := fmt.tprintf("%vx%v", image_sizes[i + 1], image_sizes[i + 1])
+
+				append(
+					&magick_command,
+					"(",
+					"-clone",
+					"0",
+					"-resize",
+					fmt.tprintf("%v>", dimensions),
+					"-write",
+					out,
+					"+delete",
+					")",
+				)
+
+				append(
+					&magick_command,
+					"(",
+					"-clone",
+					"0",
+					"-resize",
+					fmt.tprintf("%v>", dimensions_x2),
+					"-write",
+					out_x2,
+					"+delete",
+					")",
+				)
+			}
+			append(&magick_command, "null:")
+
+			magick_state, magick_stdout, magick_stderr, magick_err := os.process_exec(
+				{
+					// basically runs magick on the icon, and resizes it to all IMAGE_SIZES
+					command = magick_command[:],
+				},
+				context.allocator,
+			)
+			defer delete(magick_stdout)
+			defer delete(magick_stderr)
+
+			if magick_err != nil {
+				fmt.eprintln("couldn't launch magick (is it installed and in PATH?):", magick_err)
+				os.exit(1)
+			}
+			if magick_state.exit_code != 0 {
+				fmt.eprintln("magick failed:\n", string(magick_stderr))
+				os.exit(1)
+			}
+		}
+
 		icns_state, icns_stdout, icns_stderr, icns_err := os.process_exec({
 				command = []string {
 					"iconutil",
@@ -389,6 +368,8 @@ make_icons :: proc(platform: Platform, manifest_json: json.Value) {
 		}
 
 	case .Windows:
+		os.mkdir_all(ICON_FILES_OUT)
+
 		out_ico := fmt.tprintf("%v/%v.ico", ICON_FILES_OUT, icon_no_ext)
 
 		ico_state, ico_stdout, ico_stderr, ico_err := os.process_exec(
@@ -423,8 +404,6 @@ make_icons :: proc(platform: Platform, manifest_json: json.Value) {
 }
 
 build_app :: proc(args: Args, manifest_json: json.Value) {
-	defer free_all(context.temp_allocator)
-
 	mkdir_err := os.mkdir_all(BUILD_OUT)
 	if mkdir_err != nil && mkdir_err != os.General_Error.Exist {
 		fmt.eprintln("couldn't create build folder:", mkdir_err)
@@ -460,11 +439,11 @@ build_app :: proc(args: Args, manifest_json: json.Value) {
 		// add the .desktop in there too smile
 		os.copy_file(
 			strings.concatenate(
-				{linux_exec_out, "/", app_name, ".desktop"},
+				{linux_exec_out, "/", app_name, ".", LINUX_EXTENSION},
 				context.temp_allocator,
 			),
 			strings.concatenate(
-				{FILLED_TEMPLATES_OUT, "/", app_name, ".desktop"},
+				{FILLED_TEMPLATES_OUT, "/", app_name, ".", LINUX_EXTENSION},
 				context.temp_allocator,
 			),
 		)
@@ -530,7 +509,10 @@ build_app :: proc(args: Args, manifest_json: json.Value) {
 		os.exit(1)
 	}
 
-	compile_state, _, compile_stderr, compile_err := os.process_exec(
+	append(&compile_command, "-o:speed") // release builds only
+	append(&compile_command, ..args.compiler_args[:])
+
+	compile_state, compile_stdout, compile_stderr, compile_err := os.process_exec(
 		{command = compile_command[:]},
 		context.temp_allocator,
 	)
@@ -543,7 +525,7 @@ build_app :: proc(args: Args, manifest_json: json.Value) {
 		os.exit(1)
 	}
 	if compile_state.exit_code != 0 {
-		fmt.eprintln("compilation failed:\n", string(compile_stderr))
+		fmt.eprintln("compilation failed:\n", string(compile_stderr), "\n", string(compile_stdout))
 		os.exit(1)
 	}
 
