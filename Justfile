@@ -10,10 +10,10 @@ build:
 
 # bundler (release builds)
 bundle *args:
-    cd build_bundles && odin run build_bundles/ -- {{ args }} && cd ..
+    cd build_bundles && odin run . -- {{ args }} && cd ..
 
 bundle-debug *args:
     cd build_bundles && odin run . -debug -vet -- {{ args }} && cd ..
 
 bundle-asan-debug *args:
-    cd build_bundles && odin run build_bundles/ -debug -vet -sanitize:address -- {{ args }} && cd ..
+    cd build_bundles && odin run . -debug -vet -sanitize:address -- {{ args }} && cd ..

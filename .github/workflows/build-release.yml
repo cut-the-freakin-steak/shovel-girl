@@ -1,0 +1,105 @@
+name: Bundle and Build Releases for All Platforms
+
+on:
+  push:
+    tags:
+      - "v*" # triggers automatically a version tag is pushed (git tag v1.0.0 && git push --tags)
+
+  workflow_dispatch:
+
+jobs:
+  bundle:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            flag: --linux
+            dir: linux-x86_64
+          - os: macos-latest
+            flag: --macos
+            dir: macos-arm64
+          - os: windows-latest
+            flag: --windows
+            dir: windows-x86_64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve latest Odin release
+        id: odin_version
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="$(curl -fsSL https://api.github.com/repos/odin-lang/Odin/releases/latest \
+            | grep -m1 '"tag_name"' \
+            | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')"
+
+          if [ -z "$TAG" ]; then
+            echo "Failed to resolve latest Odin tag" >&2
+            exit 1
+          fi
+
+          echo "Resolved Odin version: $TAG"
+          echo "ODIN_VERSION=$TAG" >> "$GITHUB_ENV"
+
+      - name: Install Dependencies (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y imagemagick curl xz-utils
+          curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin
+
+          # ODIN_VERSION="dev-2026-11"
+          curl -L "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-linux-amd64-${ODIN_VERSION}.tar.gz" -o /tmp/odin.tar.gz
+          sudo mkdir -p /opt/odin
+          sudo tar -xzf /tmp/odin.tar.gz -C /opt/odin --strip-components=1
+          echo "/opt/odin" >> "$GITHUB_PATH"
+
+      - name: Install Dependencies (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install just imagemagick odin
+
+      - name: Install Dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+
+        run: |
+          set -euo pipefail
+          choco install -y just imagemagick
+
+          # ODIN_VERSION="dev-2026-11"
+          ZIP_PATH="$TEMP/odin.zip"
+          curl -fsSL "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-windows-amd64-${ODIN_VERSION}.zip" -o "$ZIP_PATH"
+
+          mkdir -p /c/tools/odin
+          unzip -q -o "$ZIP_PATH" -d /c/tools/odin
+
+          ODIN_BIN="$(find /c/tools/odin -maxdepth 2 -name "odin.exe" -printf '%h\n' | head -n 1)"
+          if [ -z "$ODIN_BIN" ]; then
+            echo "odin.exe not found under /c/tools/odin" >&2
+            exit 1
+          fi
+
+          echo "$ODIN_BIN" >> "$GITHUB_PATH"
+
+      - name: Run Bundler
+        shell: bash
+        run: |
+          set -euo pipefail
+          just bundle ${{ matrix.flag }}
+          ls -la "build/${{ matrix.dir }}/"
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle-${{ matrix.dir }}
+          path: build/${{ matrix.dir }}/
+          if-no-files-found: error
