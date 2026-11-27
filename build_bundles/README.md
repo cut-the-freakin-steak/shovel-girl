@@ -7,7 +7,12 @@
 - the odin compiler (obviously)
 - imagemagick
 - libicns (for png2icns)
-- (mac only) codesign/xcode command line tools
+
+-- MAC ONLY --
+
+- codesign
+- iconutil
+- xcode cli tools (the above two should come from this one i think :p)
 
 both of these have to be on the path
 

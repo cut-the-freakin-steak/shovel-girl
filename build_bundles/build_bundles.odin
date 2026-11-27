@@ -17,7 +17,7 @@ WINDOWS_EXTENSION :: "rc"
 
 FILLED_TEMPLATES_OUT :: "filled_templates"
 ICON_FILES_OUT :: "icon_files"
-RESIZED_IMAGES_OUT :: "icon_files/resized_images"
+RESIZED_IMAGES_OUT :: "icon_files/resized_images.iconset"
 BUILD_OUT :: "../build"
 
 Platform :: enum {
@@ -115,9 +115,11 @@ parse_args :: proc(alloc: runtime.Allocator) -> (args: Args) {
 
 	help_text := "usage:\n\t--linux, --macos, --windows, : generate templates for the chosen platform\n\t-- : pass arguments to the compiler"
 
-	if os.args[1] == "--help" {
-		fmt.println(help_text)
-		os.exit(0)
+	if len(os.args) > 1 {
+		if os.args[1] == "--help" {
+			fmt.println(help_text)
+			os.exit(0)
+		}
 	}
 
 	in_compiler_args := false
@@ -285,7 +287,7 @@ import "core:path/slashpath"
 make_icons :: proc(platform: Platform, manifest_json: json.Value) {
 	defer free_all(context.temp_allocator)
 
-	IMAGE_SIZES :: []u16{16, 32, 48, 128, 256, 512}
+	IMAGE_SIZES :: []u16{16, 32, 48, 128, 256, 512, 1024}
 
 	root := manifest_json.(json.Object)
 	icon := root["icon"].(json.String)
@@ -297,9 +299,20 @@ make_icons :: proc(platform: Platform, manifest_json: json.Value) {
 	{
 		magick_command := make([dynamic]string, context.temp_allocator)
 		append(&magick_command, "magick", icon)
-		for size in IMAGE_SIZES {
-			out := fmt.tprintf("%v/icon_%v.png", RESIZED_IMAGES_OUT, size)
+
+		for size, i in IMAGE_SIZES {
+			// this is some bs
+			image_sizes := IMAGE_SIZES
+
+			if image_sizes[i] == 1024 {
+				continue
+			}
+
+			out := fmt.tprintf("%v/icon_%vx%v.png", RESIZED_IMAGES_OUT, size, size)
+			out_x2 := fmt.tprintf("%v/icon_%vx%v@2x.png", RESIZED_IMAGES_OUT, size, size)
 			dimensions := fmt.tprintf("%vx%v", size, size)
+			dimensions_x2 := fmt.tprintf("%vx%v", image_sizes[i + 1], image_sizes[i + 1])
+
 			append(
 				&magick_command,
 				"(",
@@ -309,6 +322,19 @@ make_icons :: proc(platform: Platform, manifest_json: json.Value) {
 				fmt.tprintf("%v>", dimensions),
 				"-write",
 				out,
+				"+delete",
+				")",
+			)
+
+			append(
+				&magick_command,
+				"(",
+				"-clone",
+				"0",
+				"-resize",
+				fmt.tprintf("%v>", dimensions_x2),
+				"-write",
+				out_x2,
 				"+delete",
 				")",
 			)
@@ -337,46 +363,46 @@ make_icons :: proc(platform: Platform, manifest_json: json.Value) {
 
 	switch platform {
 	case .Darwin:
-		png2icns_command, _ := make([dynamic]string, context.temp_allocator)
-		append(
-			&png2icns_command,
-			"png2icns",
-			fmt.tprintf("%v/%v.icns", ICON_FILES_OUT, icon_no_ext),
-		)
-		for size in IMAGE_SIZES {
-			file_name := fmt.tprintf("%v/icon_%v.png", RESIZED_IMAGES_OUT, size)
-			if os.exists(file_name) {
-				append(&png2icns_command, file_name)
-			}
-		}
-
 		icns_state, icns_stdout, icns_stderr, icns_err := os.process_exec({
-				command = png2icns_command[:],
+				command = []string {
+					"iconutil",
+					"-c",
+					"icns",
+					RESIZED_IMAGES_OUT,
+					"-o",
+					strings.concatenate(
+						{ICON_FILES_OUT, "/", icon_no_ext, ".icns"},
+						context.temp_allocator,
+					),
+				},
 			}, context.allocator)
 		defer delete(icns_stdout)
 		defer delete(icns_stderr)
 
 		if icns_err != nil {
-			fmt.eprintln("couldn't launch png2icns (is it installed and in PATH?):", icns_err)
+			fmt.eprintln("couldn't launch iconutil (is it installed and in PATH?):", icns_err)
 			os.exit(1)
 		}
 		if icns_state.exit_code != 0 {
-			fmt.eprintln("png2icns failed:\n", string(icns_stderr))
+			fmt.eprintln("iconutil failed:\n", string(icns_stderr))
 			os.exit(1)
 		}
 
 	case .Windows:
 		out_ico := fmt.tprintf("%v/%v.ico", ICON_FILES_OUT, icon_no_ext)
 
-		ico_state, ico_stdout, ico_stderr, ico_err := os.process_exec({
+		ico_state, ico_stdout, ico_stderr, ico_err := os.process_exec(
+			{
 				command = []string {
 					"magick",
 					icon,
 					"-define",
-					"icon:auto-resize=256,128,64,48,32,16",
+					"icon:auto-resize=256,128,64,48,32,16", // hardcoded, but whatever
 					out_ico,
 				},
-			}, context.allocator)
+			},
+			context.allocator,
+		)
 		defer delete(ico_stdout)
 		defer delete(ico_stderr)
 

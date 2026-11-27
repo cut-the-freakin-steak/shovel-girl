@@ -1,5 +1,6 @@
 filled_templates/
 icon_files/
+*.dSYM
 build_bundles
 *.icns
 *.ico
