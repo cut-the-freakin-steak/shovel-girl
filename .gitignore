@@ -1,4 +1,3 @@
-*.bin
 build/
-build_bundles/build_bundles
 src/main
+*.bin

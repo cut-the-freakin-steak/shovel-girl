@@ -1,4 +1,5 @@
 filled_templates/
 icon_files/
+build_bundles
 *.icns
 *.ico
