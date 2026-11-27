@@ -39,7 +39,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG="$(curl -fsSL https://api.github.com/repos/odin-lang/Odin/releases/latest \
+          # TAG="$(curl -fsSL https://api.github.com/repos/odin-lang/Odin/releases/latest \
+          #   | grep -m1 '"tag_name"' \
+          #   | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')"
+
+          TAG="$(curl -fsSL \
+            -H "User-Agent: odin-bundler-ci" \
+            ${GITHUB_TOKEN:+-H "Authorization: Bearer ${GITHUB_TOKEN}"} \
+            https://api.github.com/repos/odin-lang/Odin/releases/latest \
             | grep -m1 '"tag_name"' \
             | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')"
 
@@ -93,7 +100,16 @@ jobs:
             exit 1
           fi
 
-          echo "$ODIN_BIN" >> "$GITHUB_PATH"
+          ODIN_BIN_POSIX="$(find /c/tools/odin -maxdepth 3 -name "odin.exe" -printf '%h\n' | head -n 1)"
+          if [ -z "$ODIN_BIN_POSIX" ]; then
+            echo "odin.exe not found under /c/tools/odin" >&2
+            exit 1
+          fi
+
+          ODIN_BIN_WIN="$(cygpath -w "$ODIN_BIN_POSIX")"
+          echo "$ODIN_BIN_WIN" >> "$GITHUB_PATH"
+          export PATH="$ODIN_BIN_POSIX:$PATH"
+          where.exe odin
 
       - name: Run Bundler
         shell: bash
