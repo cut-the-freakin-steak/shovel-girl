@@ -16,12 +16,15 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
+            name: "Linux (x86_64)"
             flag: --linux
             dir: linux-x86_64
           - os: macos-latest
+            name: "MacOS (arm64)"
             flag: --macos
             dir: macos-arm64
           - os: windows-latest
+            name: "Windows (x86_64)"
             flag: --windows
             dir: windows-x86_64
 
