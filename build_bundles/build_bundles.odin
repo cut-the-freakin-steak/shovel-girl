@@ -4,7 +4,6 @@ import "core:encoding/json"
 import "core:fmt"
 import "core:mem"
 import "core:os"
-import "core:slice"
 import "core:strings"
 
 BUILD_MANIFEST :: #load("manifest.json")
@@ -19,8 +18,18 @@ WINDOWS_EXTENSION :: "rc"
 FILLED_TEMPLATES_OUT :: "filled_templates"
 ICON_FILES_OUT :: "icon_files"
 RESIZED_IMAGES_OUT :: "icon_files/resized_images"
+BUILD_OUT :: "../build"
 
-platform: Platform
+Platform :: enum {
+	Linux,
+	Darwin,
+	Windows,
+}
+
+Args :: struct {
+	platform:      Platform,
+	compiler_args: [dynamic]string,
+}
 
 main :: proc() {
 	// allocation tracking :3
@@ -41,13 +50,10 @@ main :: proc() {
 		}
 	}
 
-	defer free_all(context.temp_allocator)
 
-	help_text := "usage:\n\t--linux, --macos, --windows, : generate templates for the chosen platform"
 	filled_template: string
 
 	manifest_json, json_parse_err := json.parse(BUILD_MANIFEST)
-	defer json.destroy_value(manifest_json)
 	if json_parse_err != .None {
 		fmt.eprintln("failed to parse json file:", json_parse_err)
 		os.exit(1)
@@ -55,43 +61,30 @@ main :: proc() {
 
 	json_root := manifest_json.(json.Object)
 
-	if len(os.args) <= 1 {
-		#partial switch ODIN_OS {
-		case .Linux:
-			platform = Platform.Linux
-		case .Windows:
-			platform = Platform.Windows
-		case .Darwin:
-			platform = Platform.Darwin
-		case:
-			fmt.eprintln("os not supported.")
-			fmt.println(help_text)
-		}
-	} else if os.args[1] == "--help" {
-		fmt.println(help_text)
-	}
-
-	_, linux_found := slice.linear_search(os.args, "--linux")
-	_, darwin_found := slice.linear_search(os.args, "--macos")
-	_, windows_found := slice.linear_search(os.args, "--windows")
+	args := parse_args(context.temp_allocator)
 
 	// fill out templates
 	out_temp_file_name := strings.concatenate({FILLED_TEMPLATES_OUT, "/"}, context.temp_allocator)
-	if (linux_found || platform == Platform.Linux) && !darwin_found && !windows_found {
+
+	make_icons(args.platform, manifest_json)
+
+	// fill templates
+	switch args.platform {
+	case .Linux:
 		filled_template = fill_template(Platform.Linux, manifest_json, context.temp_allocator)
 		out_temp_file_name = strings.concatenate(
 			{out_temp_file_name, fmt.tprintf("%v.desktop", json_root["name"].(json.String))},
 			context.temp_allocator,
 		)
-	}
-	if (darwin_found || platform == Platform.Darwin) && !linux_found && !windows_found {
+
+	case .Darwin:
 		filled_template = fill_template(Platform.Darwin, manifest_json, context.temp_allocator)
 		out_temp_file_name = strings.concatenate(
 			{out_temp_file_name, "Info.plist"},
 			context.temp_allocator,
 		)
-	}
-	if (windows_found || platform == Platform.Windows) && !linux_found && !darwin_found {
+
+	case .Windows:
 		filled_template = fill_template(Platform.Windows, manifest_json, context.temp_allocator)
 		out_temp_file_name = strings.concatenate(
 			{out_temp_file_name, "app.rc"},
@@ -104,22 +97,65 @@ main :: proc() {
 		fmt.eprintln("couldn't create filled template file:", write_err)
 	}
 
-	// make icons
-	if (linux_found || platform == Platform.Linux) && !darwin_found && !windows_found {
-		make_icons(Platform.Linux, manifest_json)
-	}
-	if (darwin_found || platform == Platform.Darwin) && !linux_found && !windows_found {
-		make_icons(Platform.Darwin, manifest_json)
-	}
-	if (windows_found || platform == Platform.Windows) && !linux_found && !darwin_found {
-		make_icons(Platform.Windows, manifest_json)
-	}
+	build_app(args, manifest_json)
+
+	// resource cleanup
+	free_all(context.temp_allocator)
+	json.destroy_value(manifest_json)
+
+	// yayy :3 success :333
 }
 
-Platform :: enum {
-	Linux,
-	Darwin,
-	Windows,
+import "base:runtime"
+
+@(require_results)
+parse_args :: proc(alloc: runtime.Allocator) -> (args: Args) {
+	args.platform = nil
+	args.compiler_args = make([dynamic]string, alloc)
+
+	help_text := "usage:\n\t--linux, --macos, --windows, : generate templates for the chosen platform\n\t-- : pass arguments to the compiler"
+
+	if os.args[1] == "--help" {
+		fmt.println(help_text)
+		os.exit(0)
+	}
+
+	in_compiler_args := false
+	for arg in os.args[1:] {
+		if in_compiler_args {
+			append(&args.compiler_args, arg)
+		} else if arg == "--" {
+			in_compiler_args = true
+		} else {
+			switch arg {
+			case "--linux":
+				args.platform = Platform.Linux
+			case "--macos":
+				args.platform = Platform.Darwin
+			case "--windows":
+				args.platform = Platform.Windows
+			case:
+				fmt.eprintfln("unknown argument: %v (put compiler flags after --", arg)
+				fmt.println(help_text)
+				os.exit(1)
+			}
+		}
+	}
+
+	if args.platform == nil {
+		if len(os.args) <= 1 {
+			#partial switch ODIN_OS {
+			case .Linux:
+				args.platform = Platform.Linux
+			case .Windows:
+				args.platform = Platform.Windows
+			case .Darwin:
+				args.platform = Platform.Darwin
+			}
+		}
+	}
+
+	return args
 }
 
 // manifest_json here is the thing you get back from json.parse()
@@ -358,4 +394,159 @@ make_icons :: proc(platform: Platform, manifest_json: json.Value) {
 		fmt.eprintln("os not supported")
 		os.exit(1)
 	}
+}
+
+build_app :: proc(args: Args, manifest_json: json.Value) {
+	defer free_all(context.temp_allocator)
+
+	mkdir_err := os.mkdir_all(BUILD_OUT)
+	if mkdir_err != nil && mkdir_err != os.General_Error.Exist {
+		fmt.eprintln("couldn't create build folder:", mkdir_err)
+		os.exit(1)
+	}
+
+	root := manifest_json.(json.Object)
+	app_name := root["name"].(json.String)
+	exec_name := root["executable"].(json.String)
+	icon := root["icon"].(json.String)
+	icon_no_ext := slashpath.name(icon)
+
+	compile_command := make([dynamic]string)
+	defer delete(compile_command)
+	append(&compile_command, "odin", "build", "../src/")
+
+	darwin_arm_dot_app_path := strings.concatenate(
+		{BUILD_OUT, "/macos-arm64/", exec_name, ".app"},
+		context.temp_allocator,
+	)
+
+	switch args.platform {
+	case .Linux:
+		linux_exec_out := strings.concatenate({BUILD_OUT, "/linux-x86_64"}, context.temp_allocator)
+		os.mkdir(linux_exec_out)
+
+		append(
+			&compile_command,
+			strings.concatenate({"-out:", linux_exec_out, "/", exec_name}, context.temp_allocator),
+			"-target:linux_amd64",
+		)
+
+		// add the .desktop in there too smile
+		os.copy_file(
+			strings.concatenate(
+				{linux_exec_out, "/", app_name, ".desktop"},
+				context.temp_allocator,
+			),
+			strings.concatenate(
+				{FILLED_TEMPLATES_OUT, "/", app_name, ".desktop"},
+				context.temp_allocator,
+			),
+		)
+
+	// construct *.app
+	case .Darwin:
+		dot_app_contents := strings.concatenate(
+			{darwin_arm_dot_app_path, "/Contents"},
+			context.temp_allocator,
+		)
+		os.mkdir_all(strings.concatenate({dot_app_contents, "/MacOS"}, context.temp_allocator))
+		os.mkdir_all(strings.concatenate({dot_app_contents, "/Resources"}, context.temp_allocator))
+
+		// put *.icns in *.app/Contents/Resources/*.icns
+		os.copy_file(
+			strings.concatenate(
+				{dot_app_contents, "/Resources/", icon_no_ext, ".icns"},
+				context.temp_allocator,
+			),
+			strings.concatenate(
+				{ICON_FILES_OUT, "/", icon_no_ext, ".icns"},
+				context.temp_allocator,
+			),
+		)
+		// put Info.plist in *.app/Contents/Info.plist
+		os.copy_file(
+			strings.concatenate({dot_app_contents, "/Info.plist"}, context.temp_allocator),
+			strings.concatenate({FILLED_TEMPLATES_OUT, "/Info.plist"}, context.temp_allocator),
+		)
+
+		append(
+			&compile_command,
+			strings.concatenate(
+				{"-out:", dot_app_contents, "/MacOS/", exec_name},
+				context.temp_allocator,
+			),
+			"-target:darwin_arm64",
+		)
+
+	case .Windows:
+		windows_exe_out := strings.concatenate(
+			{BUILD_OUT, "/windows-x86_64"},
+			context.temp_allocator,
+		)
+		os.mkdir(windows_exe_out)
+
+		append(
+			&compile_command,
+			strings.concatenate(
+				{"-out:", windows_exe_out, "/", exec_name, ".exe"},
+				context.temp_allocator,
+			),
+			"-target:windows_amd64",
+			strings.concatenate(
+				{"-resource:", FILLED_TEMPLATES_OUT, "/app.rc"},
+				context.temp_allocator,
+			),
+			"-subsystem:windows", // NOTE(steak): will have to change this if i implement console app support, but why would that need this???
+		)
+
+	case:
+		fmt.eprintln("os not supported")
+		os.exit(1)
+	}
+
+	compile_state, _, compile_stderr, compile_err := os.process_exec(
+		{command = compile_command[:]},
+		context.temp_allocator,
+	)
+
+	if compile_err != nil {
+		fmt.eprintln(
+			"couldn't launch launch odin (somehow???, is it installed and in PATH????):",
+			compile_err,
+		)
+		os.exit(1)
+	}
+	if compile_state.exit_code != 0 {
+		fmt.eprintln("compilation failed:\n", string(compile_stderr))
+		os.exit(1)
+	}
+
+	// basic codesigning for mac
+	if args.platform == .Darwin {
+		sign_state, _, sign_stderr, sign_err := os.process_exec({
+				command = []string {
+					"codesign",
+					"--force",
+					"--deep",
+					"--sign",
+					"-",
+					darwin_arm_dot_app_path,
+				},
+			}, context.temp_allocator)
+
+		if sign_err != nil {
+			fmt.eprintln(
+				"couldn't launch launch odin (somehow???, is it installed and in PATH????):",
+				sign_err,
+			)
+			os.exit(1)
+		}
+		if sign_state.exit_code != 0 {
+			fmt.eprintln("compilation failed:\n", string(sign_stderr))
+			os.exit(1)
+		}
+	}
+
+	fmt.println("\ncompilation complete, check build/")
+	return
 }

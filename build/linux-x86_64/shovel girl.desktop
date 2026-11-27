@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=shovel girl
+Comment=a little wario land 4/pizza tower-like game made in odin and raylib with <3
+Exec=shovel_girl
+Icon=
+Categories=Game;
+Terminal=false

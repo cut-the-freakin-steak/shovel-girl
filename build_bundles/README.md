@@ -4,8 +4,10 @@
 
 ## required programs
 
+- the odin compiler (obviously)
 - imagemagick
 - libicns (for png2icns)
+- (mac only) codesign/xcode command line tools
 
 both of these have to be on the path
 
@@ -33,6 +35,8 @@ very simple:
 
 [here's what can go into "categories"](https://specifications.freedesktop.org/menu/latest/category-registry.html)
 
-remember, you must **manually** put your .icns next to your Info.plist, and your .png next to your app.desktop.
+- remember, you must **manually** put your .icns next to your Info.plist, and your .png next to your app.desktop.
+- for now, windows and linux only have option to compile to x64, and mac will compile only to arm (this will be changed in the future if someone asks for support, i just don't _have_ to do it right now, so i won't)
+- you **have** to put the thing you're building in ../src/, there may or may not be a way to customize this in the future
 
 have a good day.
