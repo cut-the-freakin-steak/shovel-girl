@@ -9,6 +9,8 @@ on:
 
 jobs:
   bundle:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -23,11 +25,11 @@ jobs:
             flag: --windows
             dir: windows-x86_64
 
-    runs-on: ${{ matrix.os }}
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Resolve latest Odin release
         id: odin_version
