@@ -124,10 +124,7 @@ jobs:
             "$VS_WHERE" -latest -products '*' -property installationPath || true
           fi
 
-          ls -la "/c/Program Files (x86)/Windows Kits/10/bin" 2>/dev/null || true
-          ls -la "/c/Program Files (x86)/Windows Kits/10/Include" 2>/dev/null || true
-
-          # Find newest x64 rc.exe
+          # find newest x64 rc.exe
           RC_EXE_POSIX="$(find "/c/Program Files (x86)/Windows Kits" -path "*/x64/rc.exe" 2>/dev/null | sort -V | tail -n 1)"
           echo "Found RC_EXE_POSIX: '$RC_EXE_POSIX'"
 
@@ -137,7 +134,7 @@ jobs:
             export PATH="$RC_DIR_POSIX:$PATH"
             echo "$RC_DIR_WIN" >> "$GITHUB_PATH"
 
-            # Infer Windows SDK version folder (e.g. 10.0.22621.0 or 10.0.26100.0) from .../bin/<ver>/x64/rc.exe
+            # infer windows SDK version folder (e.g. 10.0.22621.0 or 10.0.26100.0) from .../bin/<ver>/x64/rc.exe
             SDK_VER="$(basename "$(dirname "$RC_DIR_POSIX")")"
             echo "Detected SDK_VER: '$SDK_VER'"
 
