@@ -118,39 +118,39 @@ jobs:
           echo "$ODIN_BIN_WIN" >> "$GITHUB_PATH"
           export PATH="$ODIN_BIN_POSIX:$PATH"
 
+          echo "=== Checking VS & Windows Kits ==="
           VS_WHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
-          VS_PATH="$("$VS_WHERE" -latest -products '*' -property installationPath | tr -d '\r' | head -n 1)"
-
-          if [ -n "$VS_PATH" ] && [ -f "$VS_PATH/VC/Auxiliary/Build/vcvars64.bat" ]; then
-            VCVARS_WIN="$(cygpath -w "$VS_PATH/VC/Auxiliary/Build/vcvars64.bat")"
-            while IFS='=' read -r k v; do
-              k="${k%$'\r'}"
-              v="${v%$'\r'}"
-              case "$k" in
-                PATH|Path|INCLUDE|LIB|WindowsSdkDir|WindowsSDKVersion|UCRTVersion)
-                  export "$k=$v"
-                  if [ "$k" = "PATH" ] || [ "$k" = "Path" ]; then
-                    echo "$v" >> "$GITHUB_PATH"
-                  else
-                    printf '%s=%s\n' "$k" "$v" >> "$GITHUB_ENV"
-                  fi
-                  ;;
-              esac
-            done < <(MSYS_NO_PATHCONV=1 cmd.exe /d /s /c "\"$VCVARS_WIN\" >nul && set")
+          if [ -x "$VS_WHERE" ]; then
+            "$VS_WHERE" -latest -products '*' -property installationPath || true
           fi
 
-          # Fallback: if rc.exe is still not in PATH, find it under Windows Kits x64
-          if ! command -v rc.exe >/dev/null 2>&1 && ! where.exe rc >/dev/null 2>&1; then
-            RC_DIR_POSIX="$(find "/c/Program Files (x86)/Windows Kits" -path "*/x64/rc.exe" 2>/dev/null | sort -V | tail -n 1 | xargs -r dirname)"
-            if [ -n "$RC_DIR_POSIX" ]; then
-              RC_DIR_WIN="$(cygpath -w "$RC_DIR_POSIX")"
-              export PATH="$RC_DIR_POSIX:$PATH"
-              echo "$RC_DIR_WIN" >> "$GITHUB_PATH"
+          ls -la "/c/Program Files (x86)/Windows Kits/10/bin" 2>/dev/null || true
+          ls -la "/c/Program Files (x86)/Windows Kits/10/Include" 2>/dev/null || true
+
+          # Find newest x64 rc.exe
+          RC_EXE_POSIX="$(find "/c/Program Files (x86)/Windows Kits" -path "*/x64/rc.exe" 2>/dev/null | sort -V | tail -n 1)"
+          echo "Found RC_EXE_POSIX: '$RC_EXE_POSIX'"
+
+          if [ -n "$RC_EXE_POSIX" ]; then
+            RC_DIR_POSIX="$(dirname "$RC_EXE_POSIX")"
+            RC_DIR_WIN="$(cygpath -w "$RC_DIR_POSIX")"
+            export PATH="$RC_DIR_POSIX:$PATH"
+            echo "$RC_DIR_WIN" >> "$GITHUB_PATH"
+
+            # Infer Windows SDK version folder (e.g. 10.0.22621.0 or 10.0.26100.0) from .../bin/<ver>/x64/rc.exe
+            SDK_VER="$(basename "$(dirname "$RC_DIR_POSIX")")"
+            echo "Detected SDK_VER: '$SDK_VER'"
+
+            INC_BASE="/c/Program Files (x86)/Windows Kits/10/Include/${SDK_VER}"
+            if [ -d "$INC_BASE" ]; then
+              INC_WIN="$(cygpath -w "$INC_BASE/um");$(cygpath -w "$INC_BASE/shared");$(cygpath -w "$INC_BASE/ucrt")"
+              export INCLUDE="${INCLUDE:+$INCLUDE;}$INC_WIN"
+              printf 'INCLUDE=%s\n' "$INCLUDE" >> "$GITHUB_ENV"
             fi
           fi
 
-          where.exe odin
-          where.exe rc
+          where.exe odin || true
+          where.exe rc || true
 
       - name: run bundler
         shell: bash

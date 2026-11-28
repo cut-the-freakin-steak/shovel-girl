@@ -436,18 +436,6 @@ build_app :: proc(args: Args, manifest_json: json.Value) {
 			"-target:linux_amd64",
 		)
 
-		// add the .desktop in there too smile
-		os.copy_file(
-			strings.concatenate(
-				{linux_exec_out, "/", app_name, ".", LINUX_EXTENSION},
-				context.temp_allocator,
-			),
-			strings.concatenate(
-				{FILLED_TEMPLATES_OUT, "/", app_name, ".", LINUX_EXTENSION},
-				context.temp_allocator,
-			),
-		)
-
 	// construct *.app
 	case .Darwin:
 		dot_app_contents := strings.concatenate(
