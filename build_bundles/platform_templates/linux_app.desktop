@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name={{name}}
-Comment={{description}}
-Exec={{executable}}
-Icon={{icon}}
-Categories={{categories}}
-Terminal={{terminal}}

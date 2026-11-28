@@ -1,0 +1,3 @@
+[submodule "odin-bundler"]
+	path = odin-bundler
+	url = https://codeberg.org/cut-the-freakin-steak/odin-bundler
