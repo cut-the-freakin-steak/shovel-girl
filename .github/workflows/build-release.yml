@@ -118,26 +118,39 @@ jobs:
           echo "$ODIN_BIN_WIN" >> "$GITHUB_PATH"
           export PATH="$ODIN_BIN_POSIX:$PATH"
 
-
           VS_WHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
-          VS_PATH="$("$VS_WHERE" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)"
-          VCVARS_WIN="$(cygpath -w "$VS_PATH/VC/Auxiliary/Build/vcvars64.bat")"
+          VS_PATH="$("$VS_WHERE" -latest -products '*' -property installationPath | tr -d '\r' | head -n 1)"
 
-          while IFS='=' read -r k v; do
-            case "$k" in
-              PATH|Path|INCLUDE|LIB|WindowsSdkDir|WindowsSDKVersion|UCRTVersion)
-                export "$k=$v"
-                if [ "$k" = "PATH" ] || [ "$k" = "Path" ]; then
-                  echo "$v" >> "$GITHUB_PATH"
-                else
-                  printf '%s=%s\n' "$k" "$v" >> "$GITHUB_ENV"
-                fi
-                ;;
-            esac
-          done < <(cmd.exe /s /c "\"$VCVARS_WIN\" >nul && set")
+          if [ -n "$VS_PATH" ] && [ -f "$VS_PATH/VC/Auxiliary/Build/vcvars64.bat" ]; then
+            VCVARS_WIN="$(cygpath -w "$VS_PATH/VC/Auxiliary/Build/vcvars64.bat")"
+            while IFS='=' read -r k v; do
+              k="${k%$'\r'}"
+              v="${v%$'\r'}"
+              case "$k" in
+                PATH|Path|INCLUDE|LIB|WindowsSdkDir|WindowsSDKVersion|UCRTVersion)
+                  export "$k=$v"
+                  if [ "$k" = "PATH" ] || [ "$k" = "Path" ]; then
+                    echo "$v" >> "$GITHUB_PATH"
+                  else
+                    printf '%s=%s\n' "$k" "$v" >> "$GITHUB_ENV"
+                  fi
+                  ;;
+              esac
+            done < <(MSYS_NO_PATHCONV=1 cmd.exe /d /s /c "\"$VCVARS_WIN\" >nul && set")
+          fi
+
+          # Fallback: if rc.exe is still not in PATH, find it under Windows Kits x64
+          if ! command -v rc.exe >/dev/null 2>&1 && ! where.exe rc >/dev/null 2>&1; then
+            RC_DIR_POSIX="$(find "/c/Program Files (x86)/Windows Kits" -path "*/x64/rc.exe" 2>/dev/null | sort -V | tail -n 1 | xargs -r dirname)"
+            if [ -n "$RC_DIR_POSIX" ]; then
+              RC_DIR_WIN="$(cygpath -w "$RC_DIR_POSIX")"
+              export PATH="$RC_DIR_POSIX:$PATH"
+              echo "$RC_DIR_WIN" >> "$GITHUB_PATH"
+            fi
+          fi
 
           where.exe odin
-          # where.exe rc
+          where.exe rc
 
       - name: run bundler
         shell: bash
