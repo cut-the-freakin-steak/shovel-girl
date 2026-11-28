@@ -36,8 +36,10 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   bundle:
+    needs: resolve-version
     name: build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+
     strategy:
       fail-fast: false
       matrix:
