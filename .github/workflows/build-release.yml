@@ -70,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update && sudo apt-get install -y imagemagick curl xz-utils
-          curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin
+          curl --proto '=https' --tlsv1.2 -sSf --retry 3 --retry-delay 2 https://just.systems/install.sh | bash -s -- --to /usr/local/bin
 
           curl -L "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-linux-amd64-${ODIN_VERSION}.tar.gz" -o /tmp/odin.tar.gz
           sudo mkdir -p /opt/odin
@@ -91,8 +91,11 @@ jobs:
           set -euo pipefail
           choco install -y just imagemagick
 
+          echo "Using ODIN_VERSION='${ODIN_VERSION}'"
+          test -n "$ODIN_VERSION"
+
           ZIP_PATH="$TEMP/odin.zip"
-          curl -fsSL "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-windows-amd64-${ODIN_VERSION}.zip" -o "$ZIP_PATH"
+          curl -fsSL --retry 3 --retry-delay 2 "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-windows-amd64-${ODIN_VERSION}.zip" -o "$ZIP_PATH"
 
           mkdir -p /c/tools/odin
           unzip -q -o "$ZIP_PATH" -d /c/tools/odin
