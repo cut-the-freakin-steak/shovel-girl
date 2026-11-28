@@ -9,11 +9,12 @@ on:
 
 jobs:
   resolve-version:
+    name: resolve odin compiler version
     runs-on: ubuntu-latest
     outputs:
       odin_version: ${{ steps.get_version.outputs.tag }}
     steps:
-      - name: Fetch latest Odin release tag
+      - name: fetch latest odin release tag
         id: get_version
         shell: bash
         run: |
@@ -27,30 +28,30 @@ jobs:
             | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')"
 
           if [ -z "$TAG" ]; then
-            echo "Failed to resolve latest Odin tag" >&2
+            echo "failed to resolve latest Odin tag" >&2
             exit 1
           fi
 
-          echo "Resolved Odin version: $TAG"
+          echo "resolved Odin version: $TAG"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   bundle:
-    name: Build (${{ matrix.name }})
+    name: build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
-            name: "Linux (x86_64)"
+            name: "linux ~ x86_64"
             flag: --linux
             dir: linux-x86_64
           - os: macos-latest
-            name: "MacOS (arm64)"
+            name: "macOS ~ arm64"
             flag: --macos
             dir: macos-arm64
           - os: windows-latest
-            name: "Windows (x86_64)"
+            name: "windows ~ x86_64"
             flag: --windows
             dir: windows-x86_64
 
@@ -58,36 +59,12 @@ jobs:
       ODIN_VERSION: ${{ needs.resolve-version.outputs.odin_version }}
 
     steps:
-      - name: Checkout repository
+      - name: checkout repository
         uses: actions/checkout@v4
         with:
           lfs: true
 
-      #       - name: Resolve latest Odin release
-      #         id: odin_version
-      #         shell: bash
-      #         run: |
-      #           set -euo pipefail
-      #           # TAG="$(curl -fsSL https://api.github.com/repos/odin-lang/Odin/releases/latest \
-      #           #   | grep -m1 '"tag_name"' \
-      #           #   | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')"
-      #
-      #           TAG="$(curl -fsSL \
-      #             -H "User-Agent: odin-bundler-ci" \
-      #             ${GITHUB_TOKEN:+-H "Authorization: Bearer ${GITHUB_TOKEN}"} \
-      #             https://api.github.com/repos/odin-lang/Odin/releases/latest \
-      #             | grep -m1 '"tag_name"' \
-      #             | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')"
-      #
-      #           if [ -z "$TAG" ]; then
-      #             echo "Failed to resolve latest Odin tag" >&2
-      #             exit 1
-      #           fi
-      #
-      #           echo "Resolved Odin version: $TAG"
-      #           echo "ODIN_VERSION=$TAG" >> "$GITHUB_ENV"
-
-      - name: Install Dependencies (Linux)
+      - name: install dependencies (linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
@@ -95,28 +72,25 @@ jobs:
           sudo apt-get update && sudo apt-get install -y imagemagick curl xz-utils
           curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin
 
-          # ODIN_VERSION="dev-2026-11"
           curl -L "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-linux-amd64-${ODIN_VERSION}.tar.gz" -o /tmp/odin.tar.gz
           sudo mkdir -p /opt/odin
           sudo tar -xzf /tmp/odin.tar.gz -C /opt/odin --strip-components=1
           echo "/opt/odin" >> "$GITHUB_PATH"
 
-      - name: Install Dependencies (macOS)
+      - name: install dependencies (macOS)
         if: runner.os == 'macOS'
         shell: bash
         run: |
           set -euo pipefail
           brew install just imagemagick odin
 
-      - name: Install Dependencies (Windows)
+      - name: install dependencies (windows)
         if: runner.os == 'Windows'
         shell: bash
-
         run: |
           set -euo pipefail
           choco install -y just imagemagick
 
-          # ODIN_VERSION="dev-2026-11"
           ZIP_PATH="$TEMP/odin.zip"
           curl -fsSL "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-windows-amd64-${ODIN_VERSION}.zip" -o "$ZIP_PATH"
 
@@ -140,14 +114,14 @@ jobs:
           export PATH="$ODIN_BIN_POSIX:$PATH"
           where.exe odin
 
-      - name: Run Bundler
+      - name: run bundler
         shell: bash
         run: |
           set -euo pipefail
           just bundle ${{ matrix.flag }}
           ls -la "build/${{ matrix.dir }}/"
 
-      - name: Upload Artifacts
+      - name: upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: bundle-${{ matrix.dir }}
