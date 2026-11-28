@@ -117,7 +117,27 @@ jobs:
           ODIN_BIN_WIN="$(cygpath -w "$ODIN_BIN_POSIX")"
           echo "$ODIN_BIN_WIN" >> "$GITHUB_PATH"
           export PATH="$ODIN_BIN_POSIX:$PATH"
+
+
+          VS_WHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+          VS_PATH="$("$VS_WHERE" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)"
+          VCVARS_WIN="$(cygpath -w "$VS_PATH/VC/Auxiliary/Build/vcvars64.bat")"
+
+          while IFS='=' read -r k v; do
+            case "$k" in
+              PATH|Path|INCLUDE|LIB|WindowsSdkDir|WindowsSDKVersion|UCRTVersion)
+                export "$k=$v"
+                if [ "$k" = "PATH" ] || [ "$k" = "Path" ]; then
+                  echo "$v" >> "$GITHUB_PATH"
+                else
+                  printf '%s=%s\n' "$k" "$v" >> "$GITHUB_ENV"
+                fi
+                ;;
+            esac
+          done < <(cmd.exe /s /c "\"$VCVARS_WIN\" >nul && set")
+
           where.exe odin
+          where.exe rc
 
       - name: run bundler
         shell: bash
@@ -129,6 +149,6 @@ jobs:
       - name: upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: bundle-${{ matrix.dir }}
+          name: shovel girl ~ ${{ matrix.dir }}
           path: build/${{ matrix.dir }}/
           if-no-files-found: error
