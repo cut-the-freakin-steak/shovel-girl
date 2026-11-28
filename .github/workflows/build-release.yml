@@ -137,7 +137,7 @@ jobs:
           done < <(cmd.exe /s /c "\"$VCVARS_WIN\" >nul && set")
 
           where.exe odin
-          where.exe rc
+          # where.exe rc
 
       - name: run bundler
         shell: bash
