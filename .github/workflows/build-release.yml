@@ -1,4 +1,4 @@
-name: Bundle and Build Releases for All Platforms
+name: bundle and build releases for all platforms
 
 on:
   push:
