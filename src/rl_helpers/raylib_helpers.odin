@@ -1,0 +1,55 @@
+package rl_helpers
+
+import "core:strings"
+
+import rl "vendor:raylib"
+
+draw_centered_text :: proc(
+	text: string,
+	pos_x, pos_y: i32,
+	font_size: i32,
+	color: rl.Color,
+	alloc := context.allocator,
+) {
+	cstring_text := strings.clone_to_cstring(text, alloc)
+	// text_measure := rl.MeasureText(cstring_text, font_size)
+
+	default_font_size: i32 = 10
+	font_size := font_size
+	if font_size < default_font_size {
+		font_size = default_font_size
+	}
+	spacing := font_size / default_font_size
+	text_measure := rl.MeasureTextEx(
+		rl.GetFontDefault(),
+		cstring_text,
+		f32(font_size),
+		f32(spacing),
+	)
+
+	rl.DrawText(
+		cstring_text,
+		(pos_x / 2) - i32(text_measure.x / 2),
+		(pos_y / 2) - i32(text_measure.y / 2),
+		font_size,
+		color,
+	)
+}
+
+draw_centered_text_ex :: proc(
+	font: rl.Font,
+	text: string,
+	pos: rl.Vector2,
+	font_size: f32,
+	spacing: f32,
+	tint: rl.Color,
+	alloc := context.allocator,
+) {
+	cstring_text := strings.clone_to_cstring(text, alloc)
+	text_measure := rl.MeasureTextEx(font, cstring_text, font_size, spacing)
+
+	rl.DrawTextEx(font, cstring_text, rl.Vector2 {
+			(pos.x / 2) - (text_measure.x / 2),
+			(pos.y / 2) - (text_measure.y / 2),
+		}, font_size, spacing, tint)
+}
