@@ -4,6 +4,41 @@ import "core:strings"
 
 import rl "vendor:raylib"
 
+// IMPORTANT: TEXT RELATED
+// ------------------------------------------------------------
+
+center_of_text :: proc(text: string, font_size: i32, alloc := context.allocator) -> rl.Vector2 {
+	cstring_text := strings.clone_to_cstring(text, alloc)
+
+	default_font_size: i32 = 10
+	font_size := font_size
+	if font_size < default_font_size {
+		font_size = default_font_size
+	}
+	spacing := font_size / default_font_size
+	text_measure := rl.MeasureTextEx(
+		rl.GetFontDefault(),
+		cstring_text,
+		f32(font_size),
+		f32(spacing),
+	)
+
+	return text_measure / 2
+}
+
+center_of_text_ex :: proc(
+	font: rl.Font,
+	text: string,
+	font_size: f32,
+	spacing: f32,
+	alloc := context.allocator,
+) -> rl.Vector2 {
+	cstring_text := strings.clone_to_cstring(text, alloc)
+	text_measure := rl.MeasureTextEx(font, cstring_text, font_size, spacing)
+
+	return text_measure / 2
+}
+
 draw_centered_text :: proc(
 	text: string,
 	pos_x, pos_y: i32,
@@ -12,7 +47,6 @@ draw_centered_text :: proc(
 	alloc := context.allocator,
 ) {
 	cstring_text := strings.clone_to_cstring(text, alloc)
-	// text_measure := rl.MeasureText(cstring_text, font_size)
 
 	default_font_size: i32 = 10
 	font_size := font_size
@@ -53,3 +87,25 @@ draw_centered_text_ex :: proc(
 			(pos.y / 2) - (text_measure.y / 2),
 		}, font_size, spacing, tint)
 }
+
+draw_centered_text_pro :: proc(
+	font: rl.Font,
+	text: string,
+	pos: rl.Vector2,
+	origin: rl.Vector2,
+	rotation: f32,
+	font_size: f32,
+	spacing: f32,
+	tint: rl.Color,
+	alloc := context.allocator,
+) {
+	cstring_text := strings.clone_to_cstring(text, alloc)
+	size := rl.MeasureTextEx(font, cstring_text, font_size, spacing)
+	// where the text's top-left would sit if centered, plus the pivot offset
+	// NOTE(steak): not exactly sure how this works, but i kinda get the concept, i guess
+	new_pos := pos / 2 - size / 2 + origin
+
+	rl.DrawTextPro(font, cstring_text, new_pos, origin, rotation, font_size, spacing, tint)
+}
+
+// ------------------------------------------------------------
