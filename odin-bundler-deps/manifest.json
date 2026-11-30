@@ -1,0 +1,12 @@
+{
+	"name": "shovel girl",
+	"executable": "shovel_girl",
+	"id": "com.steak.shovel-girl",
+	"version": "0.1.2",
+	"authors": "steak and millie",
+	"description": "a little wario land 4/pizza tower-like game made in odin and raylib with <3",
+	"categories": "Game;",
+	"icon": "placeholder_icon.png",
+	"copyright": "Copyright (c) 2026 Cristian Alvarado. Licensed under MIT.",
+	"terminal": false
+}
