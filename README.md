@@ -34,7 +34,7 @@ otherwise, if you want to use the bundler (release builds), you'll need:
 ### building
 
 clone the repository:
-`git clone --recurse-submodules https://codeberg.org/cut-the-freakin-steak/shovel-girl`
+`git clone --recurse-submodules ssh://git@codeberg.org/cut-the-freakin-steak/shovel-girl.git`
 
 if you want to just make a debug build:
 `just run <args>`
