@@ -117,7 +117,7 @@ main :: proc() {
 			rlh.draw_centered_text_pro(
 				font,
 				text,
-				rl.Vector2{VIEWPORT_WIDTH, VIEWPORT_HEIGHT},
+				{VIEWPORT_WIDTH, VIEWPORT_HEIGHT},
 				center_of_text,
 				15 * math.sin(f32(time) * rotation_speed), // sine wave !!!
 				20.0,
