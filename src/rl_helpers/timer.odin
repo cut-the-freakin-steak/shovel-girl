@@ -1,5 +1,6 @@
 package rl_helpers
 
+import "core:math"
 import rl "vendor:raylib"
 
 // a simple timer to use with raylib. duration is in seconds
@@ -15,7 +16,7 @@ Timer :: struct {
 
 // makes and returns a new timer.
 // duration is in seconds.
-timer_new :: proc(
+timer_make :: proc(
 	duration: f64,
 	time_scale: f64 = 1.0,
 	repeat: bool = false,

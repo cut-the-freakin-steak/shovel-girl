@@ -1,5 +1,8 @@
 package main
 
+import "core:os"
+import "core:path/slashpath"
+import "core:strings"
 // allocation tracking deps
 import "core:fmt"
 import "core:math"
@@ -66,9 +69,11 @@ main :: proc() {
 	defer rl.UnloadRenderTexture(viewport)
 	rl.SetTextureFilter(viewport.texture, .POINT) // nearest neighbor, pixel art
 
+	// game setup
+	set_raylib_asset_dir()
+	set_odin_working_dir()
 	font := rl.GetFontDefault()
 
-	// game setup
 	// main game loop
 	for !rl.WindowShouldClose() {
 		// update window info
@@ -127,6 +132,8 @@ main :: proc() {
 				rl.RAYWHITE,
 				frame_alloc,
 			)
+
+			rlh.sprite_sheet_make("assets/sprites/json-data/line-thing.json")
 		}
 		rl.EndTextureMode()
 
@@ -145,5 +152,41 @@ main :: proc() {
 
 		// resource free
 		vmem.arena_free_all(&frame_arena)
+	}
+}
+
+set_raylib_asset_dir :: proc() {
+	exec_dir := rl.GetApplicationDirectory()
+
+	rl.ChangeDirectory(exec_dir)
+	// juuust in case we're in a .app :3
+	when ODIN_OS == .Darwin {
+		if strings.contains(string(exec_dir), ".app/Contents/MacOS") {
+			rl.ChangeDirectory("../Resources")
+		}
+	}
+}
+
+set_odin_working_dir :: proc() {
+	exec_dir, dir_err := os.get_executable_directory(context.allocator)
+	defer delete(exec_dir)
+
+	assert(dir_err == os.ERROR_NONE, "executable directory (somehow) doesn't exist???")
+
+	set_dir_err := os.set_working_directory(exec_dir)
+	assert(
+		set_dir_err == os.ERROR_NONE,
+		"couldn't set working directory for odin to executable directory",
+	)
+
+	// juuust in case we're in a .app :3 (again)
+	when ODIN_OS == .Darwin {
+		if strings.contains(exec_dir, ".app/Contents/MacOS") {
+			set_dir_err = os.set_working_directory("../Resources")
+			assert(
+				set_dir_err == os.ERROR_NONE,
+				"couldn't set working directory for odin to executable directory 2",
+			)
+		}
 	}
 }
