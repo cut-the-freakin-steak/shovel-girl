@@ -56,6 +56,7 @@ main :: proc() {
 	// the thing you use to allocate to the frame_arena
 	frame_alloc := vmem.arena_allocator(&frame_arena)
 
+	// window setup
 	rl.SetConfigFlags({.WINDOW_RESIZABLE})
 	rl.InitWindow(window_width, window_height, "shovel girl :p")
 	defer rl.CloseWindow()
@@ -67,6 +68,7 @@ main :: proc() {
 
 	font := rl.GetFontDefault()
 
+	// game setup
 	// main game loop
 	for !rl.WindowShouldClose() {
 		// update window info
@@ -120,7 +122,7 @@ main :: proc() {
 				{VIEWPORT_WIDTH, VIEWPORT_HEIGHT},
 				center_of_text,
 				15 * math.sin(f32(time) * rotation_speed), // sine wave !!!
-				20.0,
+				20.,
 				1.5,
 				rl.RAYWHITE,
 				frame_alloc,
