@@ -133,7 +133,7 @@ main :: proc() {
 				frame_alloc,
 			)
 
-			rlh.sprite_sheet_make("assets/sprites/json-data/line-thing.json")
+			rlh.sprite_sheet_make("assets/sprites/json-data/line-thing.json", frame_alloc)
 		}
 		rl.EndTextureMode()
 
