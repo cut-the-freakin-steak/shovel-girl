@@ -141,3 +141,20 @@ unload_all_textures :: proc() {
 }
 
 // ------------------------------------------------------------
+
+// MISC
+// ------------------------------------------------------------
+
+set_raylib_asset_dir :: proc() {
+	exec_dir := rl.GetApplicationDirectory()
+
+	rl.ChangeDirectory(exec_dir)
+	// juuust in case we're in a .app :3
+	when ODIN_OS == .Darwin {
+		if strings.contains(string(exec_dir), ".app/Contents/MacOS") {
+			rl.ChangeDirectory("../Resources")
+		}
+	}
+}
+
+// ------------------------------------------------------------

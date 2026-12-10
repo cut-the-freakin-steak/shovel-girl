@@ -86,13 +86,13 @@ main :: proc() {
 	rl.SetTextureFilter(viewport.texture, .POINT) // nearest neighbor, pixel art
 
 	// game setup
-	set_raylib_asset_dir()
+	rlh.set_raylib_asset_dir()
 	set_odin_working_dir()
 	font := rl.GetFontDefault()
 
 	// IMPORTANT: TEMP
 	sprite_sheet := rlh.sprite_sheet_make("assets/sprites/json-data/line-thing.json", sprite_alloc)
-	animation := rlh.animation_make(sprite_sheet)
+	animation := rlh.animation2d_make(sprite_sheet)
 
 	// main game loop
 	for !rl.WindowShouldClose() {
@@ -153,8 +153,8 @@ main :: proc() {
 				frame_alloc,
 			)
 
-			rlh.animation_draw(&animation, {0, 0})
-			rlh.animation_update(&animation)
+			rlh.animation2d_draw(&animation, {0, 0})
+			rlh.animation2d_update(&animation)
 		}
 		rl.EndTextureMode()
 
@@ -174,18 +174,6 @@ main :: proc() {
 		// resource free
 		vmem.arena_free_all(&frame_arena)
 		vmem.arena_free_all(&sprite_arena)
-	}
-}
-
-set_raylib_asset_dir :: proc() {
-	exec_dir := rl.GetApplicationDirectory()
-
-	rl.ChangeDirectory(exec_dir)
-	// juuust in case we're in a .app :3
-	when ODIN_OS == .Darwin {
-		if strings.contains(string(exec_dir), ".app/Contents/MacOS") {
-			rl.ChangeDirectory("../Resources")
-		}
 	}
 }
 

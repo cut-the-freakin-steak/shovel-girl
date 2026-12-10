@@ -4,9 +4,33 @@ little wario land 4/pizza tower inspired game.
 
 ## credits
 
-- i, [cut_the_freakin_steak](https://codeberg.org/cut-the-freakin-steak), will do all of the programming, technical decisions, andsome of the ideas.
+- i, [cut_the_freakin_steak](https://codeberg.org/cut-the-freakin-steak), will do all of the programming, technical decisions, and some of the ideas.
 - my wonderful friend [chinby](https://github.com/Chinby-art) will have most of the ideas, and will be in charge of the art and art direction.
 - my other great friend eli (100the1st on many platforms) helped with the concept art for the game.
+
+## troubleshooting
+
+### windows
+
+it's not a virus pleeeease trust me pleeease i cannot afford a codesign im sorrryyy :c
+
+just open anyway when windows defender prompts you, it's ok you can trust me :3
+
+### macos
+
+uuughh this again. alright, i promise you this game is NOT, and i repeat, NOT a virus. got it? alright, here's how you fix me not having money to buy a codesign:
+
+1. try to open the .app
+2. fail because macos tells you that it could not verify that shovel_girl "is free of malware that may harm your Mac or compromise your privacy."
+3. press "done"
+4. go to your mac's system settings
+5. on the sidebar on the left, go to "privacy & security"
+6. scroll all the way down
+7. under the "security" header, you should see "{app name} was blocked to protect your mac."
+8. click "open anyway"
+9. on the popup, click "open anyway" (again)
+10. put in your fingerprint or password or something
+11. kabooooom you're good :thumbs-up:
 
 ## building from source
 
