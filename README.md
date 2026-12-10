@@ -30,7 +30,7 @@ uuughh this again. alright, i promise you this game is NOT, and i repeat, NOT a 
 8. click "open anyway"
 9. on the popup, click "open anyway" (again)
 10. put in your fingerprint or password or something
-11. kabooooom you're good :thumbs-up:
+11. kabooooom you're good :thumbs_up:
 
 ## building from source
 
