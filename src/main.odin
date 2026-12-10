@@ -1,12 +1,10 @@
 package main
 
-import "core:os"
-import "core:path/slashpath"
-import "core:strings"
-// allocation tracking deps
 import "core:fmt"
 import "core:math"
 import "core:mem"
+import "core:os"
+import "core:strings"
 
 import vmem "core:mem/virtual"
 
@@ -91,6 +89,8 @@ main :: proc() {
 	set_raylib_asset_dir()
 	set_odin_working_dir()
 	font := rl.GetFontDefault()
+
+	// IMPORTANT: TEMP
 	sprite_sheet := rlh.sprite_sheet_make("assets/sprites/json-data/line-thing.json", sprite_alloc)
 	animation := rlh.animation_make(sprite_sheet)
 
@@ -147,13 +147,12 @@ main :: proc() {
 				{VIEWPORT_WIDTH, VIEWPORT_HEIGHT},
 				center_of_text,
 				15 * math.sin(f32(time) * rotation_speed), // sine wave !!!
-				20.,
+				20,
 				1.5,
 				rl.RAYWHITE,
 				frame_alloc,
 			)
 
-			// rl.DrawTexture(sprite_sheet.texture, 100, 100, rl.WHITE)
 			rlh.animation_draw(&animation, {0, 0})
 			rlh.animation_update(&animation)
 		}

@@ -33,7 +33,7 @@ import rl "vendor:raylib"
 //       ├- item filename: frame_{frame}
 //       └- item tagname: {tag}
 // ```
-SpriteSheet :: struct {
+Sprite_Sheet :: struct {
 	texture:                   rl.Texture2D,
 	frame_width, frame_height: i32,
 	frame_count:               i32,
@@ -41,7 +41,7 @@ SpriteSheet :: struct {
 	columns:                   i32,
 }
 
-sprite_sheet_make :: proc(texture_json_path: string, alloc: runtime.Allocator) -> SpriteSheet {
+sprite_sheet_make :: proc(texture_json_path: string, alloc: runtime.Allocator) -> Sprite_Sheet {
 	// please speed i *need* this
 	json_bytes, json_read_err := os.read_entire_file(texture_json_path, context.allocator)
 	defer delete(json_bytes)
@@ -52,7 +52,7 @@ sprite_sheet_make :: proc(texture_json_path: string, alloc: runtime.Allocator) -
 
 	texture_json, json_parse_err := json.parse(json_bytes)
 	defer json.destroy_value(texture_json)
-	ensure(json_parse_err == .None)
+	ensure(json_parse_err == .None, fmt.tprintln("error while parsing json:", json_parse_err))
 
 	// sprite sheet json
 	root := texture_json.(json.Object)
@@ -100,14 +100,8 @@ sprite_sheet_make :: proc(texture_json_path: string, alloc: runtime.Allocator) -
 	}
 }
 
-// this just destroys the dynamic data and the texture, you still have to manually free anything else
-sprite_sheet_destroy :: proc(sheet: SpriteSheet) {
-	rl.UnloadTexture(sheet.texture)
-	delete(sheet.durations)
-}
-
-Animation2D :: struct {
-	sheet:       SpriteSheet,
+Animation_2D :: struct {
+	sheet:       Sprite_Sheet,
 	first_frame: i32,
 	frame_count: i32,
 	duration:    i32,
@@ -115,12 +109,12 @@ Animation2D :: struct {
 }
 
 animation_make :: proc(
-	sheet: SpriteSheet,
-	first_frame: i32 = 0,
+	sheet: Sprite_Sheet,
 	loop := true,
 	time_scale := 1.0,
 	autostart := true,
-) -> Animation2D {
+	first_frame: i32 = 0,
+) -> Animation_2D {
 	ensure(sheet.frame_count > 0, "there are no frames in this animation")
 
 	total_ms: i32
@@ -136,21 +130,21 @@ animation_make :: proc(
 	}
 }
 
-animation_update :: proc(animation: ^Animation2D, global_time_scale := 1.0) -> (complete: bool) {
+animation_update :: proc(animation: ^Animation_2D, global_time_scale := 1.0) -> (complete: bool) {
 	return timer_update(&animation.timer, global_time_scale)
 }
 
-animation_restart :: proc(animation: ^Animation2D) {
+animation_restart :: proc(animation: ^Animation_2D) {
 	timer_activate(&animation.timer)
 }
 
-animation_current_frame :: proc(animation: ^Animation2D) -> i32 {
+animation_current_frame :: proc(animation: ^Animation_2D) -> i32 {
 	i := i32(timer_progress(&animation.timer) * f64(animation.frame_count))
 	return animation.first_frame + min(i, animation.frame_count - 1)
 }
 
 animation_draw :: proc(
-	animation: ^Animation2D,
+	animation: ^Animation_2D,
 	position: rl.Vector2,
 	scale: f32 = 1.0,
 	flip_x: bool = false,

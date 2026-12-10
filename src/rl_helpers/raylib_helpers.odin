@@ -4,7 +4,7 @@ import "core:strings"
 
 import rl "vendor:raylib"
 
-// IMPORTANT: TEXT RELATED
+// TEXT RELATED
 // ------------------------------------------------------------
 
 center_of_text :: proc(text: string, font_size: i32, alloc := context.allocator) -> rl.Vector2 {
@@ -110,7 +110,9 @@ draw_centered_text_pro :: proc(
 
 // ------------------------------------------------------------
 
-// simple texture caching
+// TEXTURE CACHING
+// ------------------------------------------------------------
+
 texture_cache: map[string]rl.Texture2D
 
 load_texture_cached :: proc(path: string) -> rl.Texture2D {
@@ -137,3 +139,5 @@ unload_all_textures :: proc() {
 
 	texture_cache = nil
 }
+
+// ------------------------------------------------------------
