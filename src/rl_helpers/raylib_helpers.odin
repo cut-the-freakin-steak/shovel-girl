@@ -109,3 +109,31 @@ draw_centered_text_pro :: proc(
 }
 
 // ------------------------------------------------------------
+
+// simple texture caching
+texture_cache: map[string]rl.Texture2D
+
+load_texture_cached :: proc(path: string) -> rl.Texture2D {
+	if texture, ok := texture_cache[path]; ok {
+		return texture
+	}
+
+	texture := rl.LoadTexture(strings.clone_to_cstring(path, context.temp_allocator))
+	if texture.id == 0 { 	// failed to load texture
+		return texture
+	}
+
+	texture_cache[strings.clone(path)] = texture
+
+	return texture
+}
+
+unload_all_textures :: proc() {
+	for path, texture in texture_cache {
+		rl.UnloadTexture(texture)
+		delete(path)
+	}
+	delete(texture_cache)
+
+	texture_cache = nil
+}

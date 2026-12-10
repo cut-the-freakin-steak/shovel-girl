@@ -50,18 +50,36 @@ main :: proc() {
 		}
 	}
 
-	// the actual arena for each frame
+	// arena tiime
 	frame_arena: vmem.Arena
-	defer vmem.arena_destroy(&frame_arena)
-	arena_err := vmem.arena_init_growing(&frame_arena)
-	ensure(arena_err == nil) // should probably add an actual error check here
+	sprite_arena: vmem.Arena
 
-	// the thing you use to allocate to the frame_arena
-	frame_alloc := vmem.arena_allocator(&frame_arena)
+	frame_alloc: mem.Allocator
+	sprite_alloc: mem.Allocator
+
+	// arena inits
+	{
+		// the actual arena for each frame
+		defer vmem.arena_destroy(&frame_arena)
+		frame_arena_err := vmem.arena_init_growing(&frame_arena)
+		ensure(frame_arena_err == nil) // should probably add an actual error check here
+
+		// sprites and stuff
+		defer vmem.arena_destroy(&frame_arena)
+		sprite_arena_err := vmem.arena_init_growing(&sprite_arena)
+		ensure(sprite_arena_err == nil)
+
+		// the thing you use to allocate to the frame_arena
+		frame_alloc = vmem.arena_allocator(&frame_arena)
+
+		// sprites :3
+		sprite_alloc = vmem.arena_allocator(&sprite_arena)
+	}
 
 	// window setup
 	rl.SetConfigFlags({.WINDOW_RESIZABLE})
 	rl.InitWindow(window_width, window_height, "shovel girl :p")
+	defer rlh.unload_all_textures()
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
 
@@ -73,6 +91,8 @@ main :: proc() {
 	set_raylib_asset_dir()
 	set_odin_working_dir()
 	font := rl.GetFontDefault()
+	sprite_sheet := rlh.sprite_sheet_make("assets/sprites/json-data/line-thing.json", sprite_alloc)
+	animation := rlh.animation_make(sprite_sheet)
 
 	// main game loop
 	for !rl.WindowShouldClose() {
@@ -133,7 +153,9 @@ main :: proc() {
 				frame_alloc,
 			)
 
-			rlh.sprite_sheet_make("assets/sprites/json-data/line-thing.json", frame_alloc)
+			// rl.DrawTexture(sprite_sheet.texture, 100, 100, rl.WHITE)
+			rlh.animation_draw(&animation, {0, 0})
+			rlh.animation_update(&animation)
 		}
 		rl.EndTextureMode()
 
@@ -152,6 +174,7 @@ main :: proc() {
 
 		// resource free
 		vmem.arena_free_all(&frame_arena)
+		vmem.arena_free_all(&sprite_arena)
 	}
 }
 
@@ -171,10 +194,10 @@ set_odin_working_dir :: proc() {
 	exec_dir, dir_err := os.get_executable_directory(context.allocator)
 	defer delete(exec_dir)
 
-	assert(dir_err == os.ERROR_NONE, "executable directory (somehow) doesn't exist???")
+	ensure(dir_err == os.ERROR_NONE, "executable directory (somehow) doesn't exist???")
 
 	set_dir_err := os.set_working_directory(exec_dir)
-	assert(
+	ensure(
 		set_dir_err == os.ERROR_NONE,
 		"couldn't set working directory for odin to executable directory",
 	)
@@ -183,7 +206,7 @@ set_odin_working_dir :: proc() {
 	when ODIN_OS == .Darwin {
 		if strings.contains(exec_dir, ".app/Contents/MacOS") {
 			set_dir_err = os.set_working_directory("../Resources")
-			assert(
+			ensure(
 				set_dir_err == os.ERROR_NONE,
 				"couldn't set working directory for odin to executable directory 2",
 			)
