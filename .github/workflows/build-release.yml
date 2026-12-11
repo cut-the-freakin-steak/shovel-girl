@@ -179,17 +179,17 @@ jobs:
         run: |
           set -euo pipefail
 
-          mkdir shovel-girl
+          mkdir build/shovel-girl/
 
           if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-            mv shovel_girl shovel-girl/shovel_girl
-            mv assets shovel-girl/assets/
+            mv build/shovel_girl build/shovel-girl/shovel_girl
+            mv assets build/shovel-girl/assets/
           elif [[ "$OSTYPE" == "darwin"* ]]; then
-            mv shovel_girl.app shovel-girl/shovel_girl.app
-            mv assets shovel-girl/shovel_girl.app/Contents/Resources/assets/
+            mv build/shovel_girl.app build/shovel-girl/shovel_girl.app
+            mv assets build/shovel-girl/shovel_girl.app/Contents/Resources/assets/
           elif [[ "$OSTYPE" == "win32" ]]; then
-            mv shovel_girl.exe shovel-girl/shovel_girl.exe
-            mv assets shovel-girl/assets/
+            mv build/shovel_girl.exe build/shovel-girl/shovel_girl.exe
+            mv assets build/shovel-girl/assets/
           else
             echo "UNKNOWN OPERATING SYSTEM"
           fi
