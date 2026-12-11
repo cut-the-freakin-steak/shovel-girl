@@ -178,18 +178,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
-          mkdir build/shovel-girl/
+          out="build/${{ matrix.dir }}"
 
           if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-            mv build/shovel_girl build/shovel-girl/shovel_girl
-            mv assets build/shovel-girl/assets/
+            cp -R assets $out/assets/
           elif [[ "$OSTYPE" == "darwin"* ]]; then
-            mv build/shovel_girl.app build/shovel-girl/shovel_girl.app
-            mv assets build/shovel-girl/shovel_girl.app/Contents/Resources/assets/
-          elif [[ "$OSTYPE" == "win32" ]]; then
-            mv build/shovel_girl.exe build/shovel-girl/shovel_girl.exe
-            mv assets build/shovel-girl/assets/
+            cp -R assets $out/shovel_girl.app/Contents/Resources/assets/
+            codesign --force --deep --sign - "$out/shovel_girl.app"   # re-sign: the contents changed
+          elif [[ "$OSTYPE" == "msys" ]]; then
+            cp -R assets $out/assets/
           else
             echo "UNKNOWN OPERATING SYSTEM"
           fi
