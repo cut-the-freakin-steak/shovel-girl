@@ -179,18 +179,19 @@ jobs:
         run: |
           set -euo pipefail
           out="build/${{ matrix.dir }}"
+          echo "runner.os=${{ runner.os }}  OSTYPE=$OSTYPE"
 
-          if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-            cp -R assets $out/assets/
-          elif [[ "$OSTYPE" == "darwin"* ]]; then
-            cp -R assets $out/shovel_girl.app/Contents/Resources/assets/
-            codesign --force --deep --sign - "$out/shovel_girl.app"   # re-sign: the contents changed
-          elif [[ "$OSTYPE" == "msys" ]]; then
-            cp -R assets $out/assets/
-          else
-            echo "UNKNOWN OPERATING SYSTEM"
-          fi
+          case "${{ runner.os }}" in
+            macOS)
+              cp -R assets "$out/shovel_girl.app/Contents/Resources/"
+              codesign --force --deep --sign - "$out/shovel_girl.app" # re-sign: contents changed
+              ;;
+            *)
+              cp -R assets "$out/"
+              ;;
+          esac
 
+          ls -R "$out" | head -n 50
       - name: upload artifacts
         uses: actions/upload-artifact@v4
         with:
