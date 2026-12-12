@@ -118,7 +118,8 @@ jobs:
           curl -fsSL --retry 3 --retry-delay 2 "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-windows-amd64-${ODIN_VERSION}.zip" -o "$ZIP_PATH"
 
           mkdir -p /c/tools/odin
-          unzip -q -o "$ZIP_PATH" -d /c/tools/odin
+          # unzip -q -o "$ZIP_PATH" -d /c/tools/odin # unzip don't work for some reason
+          7z x "$ZIP_PATH" -o"C:/tools/odin" -y > /dev/null
 
           ODIN_BIN="$(find /c/tools/odin -maxdepth 2 -name "odin.exe" -printf '%h\n' | head -n 1)"
           if [ -z "$ODIN_BIN" ]; then
