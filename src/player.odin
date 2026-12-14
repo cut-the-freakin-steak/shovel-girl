@@ -54,36 +54,36 @@ player_input_process :: proc(player: ^Player, dt: f32) {
 	}
 }
 
-player_process_state :: proc(player: ^Player) {
+player_process_state :: proc(player: ^Player, delta: f32) {
 	running := false
 
 	if player.state == .Running {
 		running = true
 	}
 
-	max_speed := f32(50)
-	accel_speed := f32(10)
-	decel_speed := f32(.25)
+	max_speed := f32(5000)
+	accel_speed := f32(150)
+	decel_speed := f32(20)
 
 	if running {
 		accel_speed *= 2
 		max_speed *= 3
 	}
 
-	velocity_clamp_speed(&player.velocity, max_speed)
+	velocity_clamp_speed(&player.velocity, max_speed * delta)
 
 	#partial switch player.state {
 	case .Idle:
-		player.velocity.x = math.lerp(player.velocity.x, 0., decel_speed)
+		player.velocity.x = math.lerp(player.velocity.x, 0., decel_speed * delta)
 
 	case .Walking, .Running:
 		switch player.direction.x {
 		case .Left:
-			player.velocity.x -= accel_speed
+			player.velocity.x -= accel_speed * delta
 		case .Right:
-			player.velocity.x += accel_speed
+			player.velocity.x += accel_speed * delta
 		case .None:
-			player.velocity.x = math.lerp(player.velocity.x, 0., decel_speed)
+			player.velocity.x = math.lerp(player.velocity.x, 0., decel_speed * delta)
 		}
 	}
 }
