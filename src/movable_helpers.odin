@@ -2,17 +2,19 @@ package main
 
 import rl "vendor:raylib"
 
-// TEXT RELATED
+// DIRECTION
 // ------------------------------------------------------------
 
 Dir_X :: enum {
 	Left  = -1,
 	Right = 1,
+	None  = 0,
 }
 
 Dir_Y :: enum {
 	Down = -1,
 	Up   = 1,
+	None = 0,
 }
 
 Direction :: struct {
@@ -33,6 +35,9 @@ dir_x_opposite :: proc(dir_x: Dir_X) -> Dir_X {
 
 	case .Right:
 		new_dir_x = .Left
+
+	case .None:
+		new_dir_x = .None
 	}
 
 	return new_dir_x
@@ -47,6 +52,9 @@ dir_y_opposite :: proc(dir_y: Dir_Y) -> Dir_Y {
 
 	case .Up:
 		new_dir_y = .Down
+
+	case .None:
+		new_dir_y = .None
 	}
 
 	return new_dir_y
@@ -71,6 +79,37 @@ direction_opposite :: proc(dir: Direction) -> Direction {
 		x = dir_x_opposite(dir.x),
 		y = dir_y_opposite(dir.y),
 	}
+}
+
+// ------------------------------------------------------------
+
+// POSITION AND VELOCITY
+// ------------------------------------------------------------
+
+// NOTE(steak): most of this code is copied from various examples and i don't exactly get it. apologies.
+
+import "core:math"
+import "core:math/linalg"
+
+Position :: rl.Vector2
+Velocity :: rl.Vector2
+
+// applies friction for a velocity vec2
+velocity_friction :: proc(vel: ^Velocity, friction: f32, dt: f32) {
+	damping := math.pow(friction, dt)
+	vel^ *= damping
+}
+
+velocity_clamp_speed :: proc(vel: ^Velocity, max_speed: f32) {
+	speed := linalg.length(vel^)
+	if speed > max_speed && speed > 0 {
+		vel^ = linalg.normalize(vel^) * max_speed
+	}
+}
+
+// applies the theoretical velocity into the actual position of an object
+velocity_integrate :: proc(pos: ^Position, vel: Velocity, dt: f32) {
+	pos^ += vel * dt
 }
 
 // ------------------------------------------------------------

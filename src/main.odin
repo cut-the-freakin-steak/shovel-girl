@@ -90,6 +90,8 @@ main :: proc() {
 	rlh.set_raylib_asset_dir()
 	set_odin_working_dir()
 
+	player := Player{{100, 100}, {0, 0}, {.None, .None}, .Idle}
+
 	// main game loop
 	for !rl.WindowShouldClose() {
 		// update window info
@@ -131,6 +133,12 @@ main :: proc() {
 		rl.ClearBackground({100, 149, 237, 255}) // the iconic cornflower blue
 		{
 			delta := rl.GetFrameTime()
+
+			// temporary for now, this'll probably all go into a big, separate procedure called player_update or something :p
+			player_draw(&player)
+			player_input_process(&player, delta)
+			player_process_state(&player)
+			velocity_integrate(&player.position, player.velocity, delta)
 		}
 		rl.EndTextureMode()
 
