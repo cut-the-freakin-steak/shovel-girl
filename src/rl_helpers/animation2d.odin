@@ -117,7 +117,7 @@ animation2d_make :: proc(
 ) -> Animation_2D {
 	ensure(sheet.frame_count > 0, "there are no frames in this animation")
 
-	total_ms: i32
+	total_ms: i32 = 0
 	for i in first_frame ..< sheet.frame_count {
 		total_ms += sheet.durations[i]
 	}
@@ -152,6 +152,7 @@ animation2d_current_frame :: proc(animation: ^Animation_2D) -> i32 {
 animation2d_draw :: proc(
 	animation: ^Animation_2D,
 	position: rl.Vector2,
+	origin: rl.Vector2 = rl.Vector2{0, 0},
 	scale: f32 = 1.0,
 	flip_x: bool = false,
 	flip_y: bool = false,

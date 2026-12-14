@@ -1,7 +1,6 @@
 package main
 
 import "core:fmt"
-import "core:math"
 import "core:mem"
 import "core:os"
 import "core:strings"
@@ -86,13 +85,10 @@ main :: proc() {
 	rl.SetTextureFilter(viewport.texture, .POINT) // nearest neighbor, pixel art
 
 	// game setup
-	rlh.set_raylib_asset_dir()
-	set_odin_working_dir()
 	font := rl.GetFontDefault()
 
-	// IMPORTANT: TEMP
-	sprite_sheet := rlh.sprite_sheet_make("assets/sprites/json-data/line-thing.json", sprite_alloc)
-	animation := rlh.animation2d_make(sprite_sheet)
+	rlh.set_raylib_asset_dir()
+	set_odin_working_dir()
 
 	// main game loop
 	for !rl.WindowShouldClose() {
@@ -135,26 +131,6 @@ main :: proc() {
 		rl.ClearBackground({100, 149, 237, 255}) // the iconic cornflower blue
 		{
 			delta := rl.GetFrameTime()
-			time := rl.GetTime()
-
-			rotation_speed: f32 = 4.0
-			text := "freak yeahhhh"
-			center_of_text := rlh.center_of_text_ex(font, text, 20.0, 1.5, frame_alloc)
-
-			rlh.draw_centered_text_pro(
-				font,
-				text,
-				{VIEWPORT_WIDTH, VIEWPORT_HEIGHT},
-				center_of_text,
-				15 * math.sin(f32(time) * rotation_speed), // sine wave !!!
-				20,
-				1.5,
-				rl.RAYWHITE,
-				frame_alloc,
-			)
-
-			rlh.animation2d_draw(&animation, {0, 0})
-			rlh.animation2d_update(&animation)
 		}
 		rl.EndTextureMode()
 
