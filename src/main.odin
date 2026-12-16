@@ -93,8 +93,8 @@ main :: proc() {
 	player := Player {
 		position         = {100, 100},
 		velocity         = {0, 0},
-		direction        = {.None, .None},
-		prev_direction   = {.None, .None},
+		direction        = {.Right, .Down},
+		prev_direction   = {.Right, .Down},
 		state            = .Idle,
 		turnaround_timer = rlh.timer_make(duration = 1.0),
 	}

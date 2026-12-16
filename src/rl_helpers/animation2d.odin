@@ -150,7 +150,7 @@ animation2d_restart :: proc(animation: ^Animation_2D) {
 }
 
 animation2d_current_frame :: proc(animation: ^Animation_2D) -> i32 {
-	i := i32(timer_progress(&animation.timer) * f64(animation.frame_count))
+	i := i32(timer_progress(animation.timer) * f64(animation.frame_count))
 	return animation.first_frame + min(i, animation.frame_count - 1)
 }
 

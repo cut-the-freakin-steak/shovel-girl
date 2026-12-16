@@ -70,7 +70,7 @@ timer_unpause :: proc(timer: ^Timer) {
 }
 
 // returns normalized progress between 0.0 and 1.0
-timer_progress :: proc(timer: ^Timer) -> f64 {
+timer_progress :: proc(timer: Timer) -> f64 {
 	if timer.duration <= 0.0 {
 		return 1.0 if timer.active else 0.0
 	}
@@ -79,7 +79,7 @@ timer_progress :: proc(timer: ^Timer) -> f64 {
 }
 
 // returns the amount of time remaining
-timer_remaining :: proc(timer: ^Timer) -> f64 {
+timer_remaining :: proc(timer: Timer) -> f64 {
 	if !timer.active {
 		return 0.0
 	}

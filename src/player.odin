@@ -29,8 +29,10 @@ player_draw :: proc(player: ^Player) {
 player_input_process :: proc(player: ^Player, dt: f32) {
 	turnround_complete := rlh.timer_update(&player.turnaround_timer)
 	if !turnround_complete && player.state == .Turnaround {
+		fmt.println("turnaround timer active:", rlh.timer_progress(player.turnaround_timer))
 		return
 	} else {
+		fmt.println("dooone")
 		rlh.timer_deactivate(&player.turnaround_timer)
 	}
 
@@ -49,13 +51,14 @@ player_input_process :: proc(player: ^Player, dt: f32) {
 	} else if rl.IsKeyDown(.RIGHT) {
 		player.direction.x = .Right
 		moving = true
+	} else if running_toggle {
+		moving = true
 	} else {
-		player.direction.x = .None
 		moving = false
 	}
 
 	// state conclusion
-	if player.direction.x != player.prev_direction.x && player.prev_direction.x != .None {
+	if player.state == .Running && player.direction.x != player.prev_direction.x {
 		player.state = .Turnaround
 	} else if moving {
 		if running_toggle {
@@ -92,7 +95,7 @@ player_process_state :: proc(player: ^Player, delta: f32) {
 
 	case .Turnaround:
 		rlh.timer_activate(&player.turnaround_timer)
-		if rlh.timer_progress(&player.turnaround_timer) < 0.5 {
+		if rlh.timer_progress(player.turnaround_timer) < 0.5 {
 			move_towards(&player.velocity.x, f32(player.direction.x) * 50, 50 * delta)
 		}
 	}

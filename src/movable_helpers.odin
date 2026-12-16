@@ -8,14 +8,12 @@ import rl "vendor:raylib"
 Dir_X :: enum {
 	Left  = -1,
 	Right = 1,
-	None  = 0,
 }
 
 // up is negative in raylib
 Dir_Y :: enum {
 	Up   = -1,
 	Down = 1,
-	None = 0,
 }
 
 Direction :: struct {
@@ -36,9 +34,6 @@ dir_x_opposite :: proc(dir_x: Dir_X) -> Dir_X {
 
 	case .Right:
 		new_dir_x = .Left
-
-	case .None:
-		new_dir_x = .None
 	}
 
 	return new_dir_x
@@ -54,8 +49,6 @@ dir_y_opposite :: proc(dir_y: Dir_Y) -> Dir_Y {
 	case .Up:
 		new_dir_y = .Down
 
-	case .None:
-		new_dir_y = .None
 	}
 
 	return new_dir_y
