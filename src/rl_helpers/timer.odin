@@ -18,9 +18,9 @@ Timer :: struct {
 // duration is in seconds.
 timer_make :: proc(
 	duration: f64,
-	time_scale: f64 = 1.0,
 	repeat: bool = false,
 	autostart: bool = false,
+	time_scale: f64 = 1.0,
 ) -> Timer {
 	timer := Timer {
 		duration   = duration,
@@ -39,7 +39,11 @@ timer_make :: proc(
 }
 
 // activates timer
-timer_activate :: proc(timer: ^Timer) {
+timer_activate :: proc(timer: ^Timer, restart := false) {
+	if timer.active && !restart {
+		return
+	}
+
 	timer.active = true
 	timer.paused = false
 	timer.elapsed = 0.0

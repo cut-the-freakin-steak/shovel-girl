@@ -127,7 +127,12 @@ animation2d_make :: proc(
 		first_frame = first_frame,
 		frame_count = sheet.frame_count - first_frame,
 		duration_ms = total_ms,
-		timer       = timer_make(f64(total_ms) / 1000.0, time_scale, loop, autostart),
+		timer       = timer_make(
+			duration = f64(total_ms) / 1000.0,
+			time_scale = time_scale,
+			repeat = loop,
+			autostart = autostart,
+		),
 	}
 }
 

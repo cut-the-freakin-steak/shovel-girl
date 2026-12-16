@@ -1,18 +1,24 @@
 package main
 
+import "core:fmt"
 import rl "vendor:raylib"
 
+import rlh "rl_helpers"
+
 Player :: struct {
-	position:  Position,
-	velocity:  Velocity,
-	direction: Direction,
-	state:     Player_State,
+	position:         Position,
+	velocity:         Velocity,
+	direction:        Direction,
+	prev_direction:   Direction,
+	state:            Player_State,
+	turnaround_timer: rlh.Timer,
 }
 
 Player_State :: enum {
 	Idle,
 	Walking,
 	Running,
+	Turnaround,
 	Jumping,
 }
 
@@ -21,11 +27,22 @@ player_draw :: proc(player: ^Player) {
 }
 
 player_input_process :: proc(player: ^Player, dt: f32) {
+	turnround_complete := rlh.timer_update(&player.turnaround_timer)
+	if !turnround_complete && player.state == .Turnaround {
+		return
+	} else {
+		rlh.timer_deactivate(&player.turnaround_timer)
+	}
+
 	// movement
 	running_toggle := rl.IsKeyDown(.LEFT_SHIFT)
 
 	moving := false
 
+	// update previous direction (for turnaround)
+	player.prev_direction = player.direction
+
+	// update direction
 	if rl.IsKeyDown(.LEFT) {
 		player.direction.x = .Left
 		moving = true
@@ -34,9 +51,13 @@ player_input_process :: proc(player: ^Player, dt: f32) {
 		moving = true
 	} else {
 		player.direction.x = .None
+		moving = false
 	}
 
-	if moving {
+	// state conclusion
+	if player.direction.x != player.prev_direction.x && player.prev_direction.x != .None {
+		player.state = .Turnaround
+	} else if moving {
 		if running_toggle {
 			player.state = .Running
 		} else {
@@ -48,29 +69,31 @@ player_input_process :: proc(player: ^Player, dt: f32) {
 }
 
 player_process_state :: proc(player: ^Player, delta: f32) {
-	running := false
+	MAX_MAX_SPEED :: 5000 // please don't go past this bruh
+	max_speed: f32 = 500
+	accel_speed: f32 = 500
+	decel_speed: f32 = 1800
 
 	if player.state == .Running {
-		running = true
-	}
-
-	max_speed: f32 = 50
-	accel_speed: f32 = 20
-	decel_speed: f32 = 5
-
-	if running {
 		accel_speed *= 2
+		decel_speed *= 2
 		max_speed *= 3
 	}
 
-	velocity_clamp_speed(&player.velocity, max_speed)
+	velocity_clamp_speed(&player.velocity, MAX_MAX_SPEED)
 
 	#partial switch player.state {
 	case .Idle:
-		// TODO: fuck
-		move_towards(&player.velocity, {0, 0}, decel_speed)
+		move_towards(&player.velocity, Velocity{0, 0}, decel_speed * delta)
 
 	case .Walking, .Running:
-		move_towards(&player.velocity.x, f32(player.direction.x) * max_speed, accel_speed)
+		// max_speed changes depending on if running, so both states are homogenous (epic vocab)
+		move_towards(&player.velocity.x, f32(player.direction.x) * max_speed, accel_speed * delta)
+
+	case .Turnaround:
+		rlh.timer_activate(&player.turnaround_timer)
+		if rlh.timer_progress(&player.turnaround_timer) < 0.5 {
+			move_towards(&player.velocity.x, f32(player.direction.x) * 50, 50 * delta)
+		}
 	}
 }

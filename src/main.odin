@@ -90,7 +90,14 @@ main :: proc() {
 	rlh.set_raylib_asset_dir()
 	set_odin_working_dir()
 
-	player := Player{{100, 100}, {0, 0}, {.None, .None}, .Idle}
+	player := Player {
+		position         = {100, 100},
+		velocity         = {0, 0},
+		direction        = {.None, .None},
+		prev_direction   = {.None, .None},
+		state            = .Idle,
+		turnaround_timer = rlh.timer_make(duration = 1.0),
+	}
 
 	// main game loop
 	for !rl.WindowShouldClose() {
