@@ -113,24 +113,17 @@ velocity_integrate :: proc(pos: ^Position, vel: Velocity, dt: f32) {
 	pos^ += vel * dt
 }
 
-move_towards_f32 :: proc(current: ^f32, target, max_step: f32) -> f32 {
-	new_num: f32
+move_towards_f32 :: proc(current: ^f32, target, max_step: f32) {
 	if current^ < target {
-		new_num = min(current^ + max_step, target)
+		current^ = min(current^ + max_step, target)
+	} else {
+		current^ = max(current^ - max_step, target)
 	}
-	new_num = max(current^ - max_step, target)
-
-	current^ = new_num
-	return new_num
 }
 
-move_towards_vel :: proc(current_vel: ^Velocity, target_vel: Velocity, max_step: f32) -> Velocity {
-	new_x := move_towards_f32(&current_vel.x, target_vel.x, max_step)
-	new_y := move_towards_f32(&current_vel.y, target_vel.x, max_step)
-
-	new_vel := Velocity{new_x, new_y}
-	current_vel^ = new_vel
-	return new_vel
+move_towards_vel :: proc(current_vel: ^Velocity, target_vel: Velocity, max_step: f32) {
+	move_towards_f32(&current_vel.x, target_vel.x, max_step)
+	move_towards_f32(&current_vel.y, target_vel.y, max_step)
 }
 
 move_towards :: proc {
