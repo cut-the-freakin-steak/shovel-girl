@@ -94,9 +94,11 @@ main :: proc() {
 		position         = {100, 100},
 		velocity         = {0, 0},
 		direction        = {.Right, .Down},
-		prev_direction   = {.Right, .Down},
+		input_dir_x      = .None,
+		prev_input_dir_x = .None,
 		state            = .Idle,
-		turnaround_timer = rlh.timer_make(duration = 1.0),
+		prev_state       = .Idle,
+		turnaround_timer = rlh.timer_make(duration = .5),
 	}
 
 	// main game loop
@@ -145,6 +147,7 @@ main :: proc() {
 			player_draw(&player)
 			player_input_process(&player, delta)
 			player_process_state(&player, delta)
+
 			velocity_integrate(&player.position, player.velocity, delta)
 		}
 		rl.EndTextureMode()
