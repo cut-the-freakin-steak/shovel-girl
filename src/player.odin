@@ -18,12 +18,12 @@ Player :: struct {
 	direction:                       Direction,
 	input_dir_x, prev_input_dir_x:   Input_Dir_X,
 	state, prev_state:               Player_State,
-	turnaround_window:               rlh.Timer,
 	running_turn_push_timer:         rlh.Timer,
 }
 
 Player_State :: enum {
 	Idle,
+	Decelerating,
 	Walking,
 	Running,
 	RunningTurn,
@@ -42,8 +42,6 @@ player_make_default :: proc(position: Position = {100, 100}) -> Player {
 		state                   = .Idle,
 		prev_state              = .Idle,
 		running_turn_push_timer = rlh.timer_make(duration = .5),
-		// IMPORTANT: CHANGE THIS SHIT WHEN YOU'RE DONE DEBUGGING THE IDLE TURNAROUND WINDOW !!!!!!!!
-		turnaround_window       = rlh.timer_make(duration = 1.1),
 	}
 }
 
@@ -53,7 +51,6 @@ player_draw :: proc(player: ^Player) {
 
 player_input_process :: proc(player: ^Player, dt: f32) {
 	// update turnaround timers
-	rlh.timer_update(&player.turnaround_window)
 	running_turn_complete := rlh.timer_update(&player.running_turn_push_timer)
 
 	if player.running_turn_push_timer.active &&
@@ -94,23 +91,28 @@ player_input_process :: proc(player: ^Player, dt: f32) {
 	turning_around :=
 		player.input_dir_x != player.prev_input_dir_x &&
 		player.input_dir_x != .None &&
-		player.prev_input_dir_x != .None &&
+		(player.prev_input_dir_x != .None ||
+				player.prev_state == .Running ||
+				player.prev_state == .Decelerating) &&
 		(player.prev_state == .Running ||
 				player.prev_state == .Walking ||
-				(player.prev_state == .Idle &&
-						player.turnaround_window.active &&
-						f32(player.direction.x) != f32(player.input_dir_x)))
+				player.prev_state == .Decelerating)
+	// player.turnaround_window.active &&
+	// 	f32(player.direction.x) != f32(player.input_dir_x)))
 
 	// current state conclusion
 	if turning_around && player.prev_state == .Running {
 		player.state = .RunningTurn
 		fmt.println("running tuuurn")
-	} else if turning_around && player.prev_state == .Walking {
+	} else if turning_around &&
+	   (player.prev_state == .Walking || player.prev_state == .Decelerating) {
 		player.state = .WalkingTurn
 	} else if running_toggle {
 		player.state = .Running
 	} else if moving {
 		player.state = .Walking
+	} else if player.velocity != {0, 0} {
+		player.state = .Decelerating
 	} else {
 		player.state = .Idle
 	}
@@ -120,7 +122,7 @@ player_process_state :: proc(player: ^Player, delta: f32) {
 	MAX_MAX_SPEED :: 5000 // please don't go past this bruh
 	max_speed: f32 = 250
 	accel_speed: f32 = 500
-	decel_speed: f32 = 1800
+	decel_speed: f32 = 1600
 
 	if player.state == .Running {
 		accel_speed *= 2
@@ -132,12 +134,10 @@ player_process_state :: proc(player: ^Player, delta: f32) {
 
 	input_dir_x_num := f32(player.input_dir_x)
 
+	// IMPORTANT: missing ~~~ .Jumping
 	#partial switch player.state {
-	case .Idle:
-		// very short walking turnaround window timer for if the user clicks in the other direction right after stopping
-		if player.prev_state != .Idle {
-			rlh.timer_activate(&player.turnaround_window)
-		}
+	case .Idle: // nothing for now :p
+	case .Decelerating:
 		move_towards(&player.velocity, Velocity{0, 0}, decel_speed * delta)
 
 	case .Walking:
@@ -148,6 +148,7 @@ player_process_state :: proc(player: ^Player, delta: f32) {
 		if player.input_dir_x == .None {
 			input_dir_x_num = f32(player.direction.x)
 		}
+
 		// get us back to our velocity before the turnaround
 		if player.prev_state == .RunningTurn {
 			player.velocity.x = abs(player.vel_before_turnaround.x) * input_dir_x_num
