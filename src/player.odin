@@ -50,12 +50,13 @@ player_draw :: proc(player: ^Player) {
 }
 
 player_input_process :: proc(player: ^Player, dt: f32) {
-	// update turnaround timers
+	// update running turnaround timer
 	running_turn_complete := rlh.timer_update(&player.running_turn_push_timer)
 
 	if player.running_turn_push_timer.active &&
 	   !running_turn_complete &&
 	   player.state == .RunningTurn {
+		player.prev_state = player.state
 		return
 	}
 
@@ -97,13 +98,10 @@ player_input_process :: proc(player: ^Player, dt: f32) {
 		(player.prev_state == .Running ||
 				player.prev_state == .Walking ||
 				player.prev_state == .Decelerating)
-	// player.turnaround_window.active &&
-	// 	f32(player.direction.x) != f32(player.input_dir_x)))
 
 	// current state conclusion
 	if turning_around && player.prev_state == .Running {
 		player.state = .RunningTurn
-		fmt.println("running tuuurn")
 	} else if turning_around &&
 	   (player.prev_state == .Walking || player.prev_state == .Decelerating) {
 		player.state = .WalkingTurn
@@ -134,6 +132,11 @@ player_process_state :: proc(player: ^Player, delta: f32) {
 
 	input_dir_x_num := f32(player.input_dir_x)
 
+	// need this to go back to after we finish a running turnaround :p
+	if player.state == .RunningTurn && player.prev_state != .RunningTurn {
+		player.vel_before_turnaround = player.velocity
+	}
+
 	// IMPORTANT: missing ~~~ .Jumping
 	#partial switch player.state {
 	case .Idle: // nothing for now :p
@@ -158,16 +161,12 @@ player_process_state :: proc(player: ^Player, delta: f32) {
 		move_towards(&player.velocity.x, max_speed * input_dir_x_num, accel_speed * delta)
 
 	case .WalkingTurn:
-		fmt.println("walking tuuurn")
+		// just stop really fast pretty please
+		move_towards(&player.velocity.x, 0, decel_speed * 7 * delta)
 
 	case .RunningTurn:
 		rlh.timer_activate(&player.running_turn_push_timer)
 		// direction can't change when doing turnaround while running
 		move_towards(&player.velocity.x, input_dir_x_num * 100, 1500 * delta)
-	}
-
-	// need this to go back to after we finish a running turnaround
-	if player.prev_state == .RunningTurn && player.state != .RunningTurn {
-		player.vel_before_turnaround = player.velocity
 	}
 }
