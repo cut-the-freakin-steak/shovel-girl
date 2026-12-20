@@ -145,8 +145,10 @@ player_process_state :: proc(player: ^Player, delta: f32) {
 
 	input_dir_x_num := f32(player.input_dir_x)
 
-	// need this to go back to after we finish a running turnaround :p
 	if player.state == .RunningTurn && player.prev_state != .RunningTurn {
+		// start the pushback timer
+		rlh.timer_activate(&player.running_turn_push_timer)
+		// need this to go back to after we finish a running turnaround :p
 		player.vel_before_turnaround = player.velocity
 	}
 
@@ -175,11 +177,17 @@ player_process_state :: proc(player: ^Player, delta: f32) {
 
 	case .WalkingTurn:
 		// just stop really fast pretty please
-		move_towards(&player.velocity.x, 0, decel * 7 * delta)
+		DECEL_FORCE_MULT :: 7
+		move_towards(&player.velocity.x, 0, decel * DECEL_FORCE_MULT * delta)
 
 	case .RunningTurn:
-		rlh.timer_activate(&player.running_turn_push_timer)
-		// direction can't change when doing turnaround while running
-		move_towards(&player.velocity.x, input_dir_x_num * 100, 1500 * delta)
+		// NOTE(steak): direction can't change when doing turnaround while running
+		SLIDING_BACK_FORCE :: 100
+		SLIDING_BACK_SPEED :: 1500
+		move_towards(
+			&player.velocity.x,
+			SLIDING_BACK_FORCE * input_dir_x_num,
+			SLIDING_BACK_SPEED * delta,
+		)
 	}
 }
