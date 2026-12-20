@@ -1,6 +1,17 @@
 # shovel girl
 
-little wario land 4/pizza tower inspired game.
+## about
+
+a little wario land 4/pizza tower inspired game. it will feature a similar atmosphere and premise to portal 2, run-down overgrown lab type of stuff, y'know.
+
+it's not much for now, but development on the player character and making her feel nice to control comes first!
+
+CONTROLS:
+
+- left arrow ~ move left
+- right arrow ~ move right
+- shift ~ hold to run
+- z ~ (TO BE IMPLEMENTED) jump
 
 ## credits
 
