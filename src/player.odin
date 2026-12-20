@@ -1,9 +1,8 @@
 package main
 
 import "core:fmt"
-import rl "vendor:raylib"
-
 import rlh "rl_helpers"
+import rl "vendor:raylib"
 
 Input_Dir_X :: enum {
 	None  = 0,
@@ -13,12 +12,32 @@ Input_Dir_X :: enum {
 
 // `direction` is for sprites and visual stuff, `input_dir_x` and its previous counterpart is for backend stuff mostly
 Player :: struct {
+	attr:                            Player_Attributes,
 	position:                        Position,
 	velocity, vel_before_turnaround: Velocity,
 	direction:                       Direction,
 	input_dir_x, prev_input_dir_x:   Input_Dir_X,
 	state, prev_state:               Player_State,
 	running_turn_push_timer:         rlh.Timer,
+}
+
+// some stuff every `Player` has to have, but are mostly set in stone (also i don't wanna clog up the main struct)
+Player_Attributes :: struct {
+	speed:     f32,
+	accel:     f32,
+	decel:     f32,
+	gravity:   f32,
+	jump_vel:  f32,
+	max_jumps: u8,
+}
+
+PLAYER_DEFAULT_ATTRIBUTES :: Player_Attributes {
+	speed     = 250.,
+	accel     = 500.,
+	decel     = 1600.,
+	gravity   = 300.,
+	jump_vel  = -150.,
+	max_jumps = 1,
 }
 
 Player_State :: enum {
@@ -34,6 +53,7 @@ Player_State :: enum {
 // make a player with sensible defaults
 player_make_default :: proc(position: Position = {100, 100}) -> Player {
 	return Player {
+		attr                    = PLAYER_DEFAULT_ATTRIBUTES,
 		position                = position,
 		velocity                = {0, 0},
 		direction               = {.Right, .Down},
@@ -88,23 +108,15 @@ player_input_process :: proc(player: ^Player, dt: f32) {
 	// update previous state
 	player.prev_state = player.state
 
-	// don't even ask me.
-	turning_around :=
-		player.input_dir_x != player.prev_input_dir_x &&
-		player.input_dir_x != .None &&
-		(player.prev_input_dir_x != .None ||
-				player.prev_state == .Running ||
-				player.prev_state == .Decelerating) &&
-		(player.prev_state == .Running ||
-				player.prev_state == .Walking ||
-				player.prev_state == .Decelerating)
+	// moving one way, but pushing the other
+	opposing_vel := player.velocity.x * f32(player.input_dir_x) < 0
 
-	// current state conclusion
-	if turning_around && player.prev_state == .Running {
-		player.state = .RunningTurn
-	} else if turning_around &&
-	   (player.prev_state == .Walking || player.prev_state == .Decelerating) {
-		player.state = .WalkingTurn
+	if opposing_vel {
+		if player.prev_state == .Running || player.prev_state == .RunningTurn {
+			player.state = .RunningTurn
+		} else {
+			player.state = .WalkingTurn
+		}
 	} else if running_toggle {
 		player.state = .Running
 	} else if moving {
@@ -117,18 +129,19 @@ player_input_process :: proc(player: ^Player, dt: f32) {
 }
 
 player_process_state :: proc(player: ^Player, delta: f32) {
-	MAX_MAX_SPEED :: 5000 // please don't go past this bruh
-	max_speed: f32 = 250
-	accel_speed: f32 = 500
-	decel_speed: f32 = 1600
+	MAX_SPEED :: 5000 // please don't go past this bruh
+
+	speed := player.attr.speed
+	accel := player.attr.accel
+	decel := player.attr.decel
 
 	if player.state == .Running {
-		accel_speed *= 2
-		decel_speed *= 2
-		max_speed *= 2
+		speed *= 2
+		accel *= 2
+		decel *= 2
 	}
 
-	velocity_clamp_speed(&player.velocity, MAX_MAX_SPEED)
+	velocity_clamp_speed(&player.velocity, MAX_SPEED)
 
 	input_dir_x_num := f32(player.input_dir_x)
 
@@ -141,11 +154,11 @@ player_process_state :: proc(player: ^Player, delta: f32) {
 	#partial switch player.state {
 	case .Idle: // nothing for now :p
 	case .Decelerating:
-		move_towards(&player.velocity, Velocity{0, 0}, decel_speed * delta)
+		move_towards(&player.velocity.x, 0, decel * delta)
 
 	case .Walking:
 		// just move, smile
-		move_towards(&player.velocity.x, max_speed * input_dir_x_num, accel_speed * delta)
+		move_towards(&player.velocity.x, speed * input_dir_x_num, accel * delta)
 
 	case .Running:
 		if player.input_dir_x == .None {
@@ -158,11 +171,11 @@ player_process_state :: proc(player: ^Player, delta: f32) {
 			break
 		}
 
-		move_towards(&player.velocity.x, max_speed * input_dir_x_num, accel_speed * delta)
+		move_towards(&player.velocity.x, speed * input_dir_x_num, accel * delta)
 
 	case .WalkingTurn:
 		// just stop really fast pretty please
-		move_towards(&player.velocity.x, 0, decel_speed * 7 * delta)
+		move_towards(&player.velocity.x, 0, decel * 7 * delta)
 
 	case .RunningTurn:
 		rlh.timer_activate(&player.running_turn_push_timer)
