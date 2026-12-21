@@ -97,8 +97,10 @@ player_make_default :: proc(position: Position = {100, 100}) -> Player {
 	}
 }
 
+player_sprite := rl.LoadTexture("assets/sprites/shovel_girl.png")
+
 player_draw :: proc(player: ^Player) {
-	rl.DrawRectangle(i32(player.position.x), i32(player.position.y), 20, 40, rl.RAYWHITE)
+	rl.DrawTexture(player_sprite, i32(player.position.x), i32(player.position.y), rl.WHITE)
 }
 
 // check for user input, and act accordingly
