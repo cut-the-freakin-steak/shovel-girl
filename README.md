@@ -15,9 +15,10 @@ CONTROLS:
 
 ## credits
 
-- i, [cut_the_freakin_steak](https://codeberg.org/cut-the-freakin-steak), will do all of the programming, technical decisions, and some of the ideas.
-- my wonderful friend [chinby](https://github.com/Chinby-art) will have most of the ideas, and will be in charge of the art and art direction.
-- my other great friend eli (100the1st on many platforms) helped with the concept art for the game.
+- i, [cut_the_freakin_steak](https://codeberg.org/cut-the-freakin-steak), will do all of the programming, technical decisions, and some of the ideas, alongside music.
+- my wonderful friend [chinby](https://github.com/Chinby-art) will have most of the ideas, and will be in charge of most concept art and art direction.
+- my amazing friend [luna (aka millow)](https://www.youtube.com/channel/UCkJXDIKEHeUz-dlINq9z8hA) will be drawing the sprite art in the game, including characters, objects, and backgrounds.
+- my other great friend eli (100the1st on many platforms) helped with some of the concept art for the game.
 
 ## troubleshooting
 
