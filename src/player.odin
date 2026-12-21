@@ -97,6 +97,7 @@ player_make_default :: proc(position: Position = {100, 100}) -> Player {
 	}
 }
 
+// draws player lmao
 player_draw :: proc(player: ^Player, sprite: rl.Texture2D) {
 	width := f32(sprite.width)
 	height := f32(sprite.height)
