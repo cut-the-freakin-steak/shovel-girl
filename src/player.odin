@@ -97,10 +97,18 @@ player_make_default :: proc(position: Position = {100, 100}) -> Player {
 	}
 }
 
-player_sprite := rl.LoadTexture("assets/sprites/shovel_girl.png")
+player_draw :: proc(player: ^Player, sprite: rl.Texture2D) {
+	width := f32(sprite.width)
+	height := f32(sprite.height)
 
-player_draw :: proc(player: ^Player) {
-	rl.DrawTexture(player_sprite, i32(player.position.x), i32(player.position.y), rl.WHITE)
+	rl.DrawTexturePro(
+		sprite,
+		rl.Rectangle{0, 0, width * f32(player.direction.x), height},
+		rl.Rectangle{player.position.x, player.position.y, width, height},
+		rl.Vector2{0, 0},
+		0,
+		rl.WHITE,
+	)
 }
 
 // check for user input, and act accordingly

@@ -91,6 +91,8 @@ main :: proc() {
 	set_odin_working_dir()
 
 	player := player_make_default()
+	player_sprite := rl.LoadTexture("assets/sprites/shovel-girl.png")
+	defer rl.UnloadTexture(player_sprite)
 
 	// main game loop
 	for !rl.WindowShouldClose() {
@@ -135,7 +137,7 @@ main :: proc() {
 			delta := rl.GetFrameTime()
 
 			// temporary for now, this'll probably all go into a big, separate procedure called player_update or something :p
-			player_draw(&player)
+			player_draw(&player, player_sprite)
 			player_input_process(&player, delta)
 			player_state_process(&player, delta)
 			player_air_state_process(&player, delta)
