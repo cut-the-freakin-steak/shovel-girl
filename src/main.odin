@@ -137,7 +137,8 @@ main :: proc() {
 			// temporary for now, this'll probably all go into a big, separate procedure called player_update or something :p
 			player_draw(&player)
 			player_input_process(&player, delta)
-			player_process_state(&player, delta)
+			player_state_process(&player, delta)
+			player_air_state_process(&player, delta)
 
 			velocity_integrate(&player.position, player.velocity, delta)
 		}
