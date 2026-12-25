@@ -10,6 +10,8 @@ import vmem "core:mem/virtual"
 import rlh "rl_helpers"
 import rl "vendor:raylib"
 
+import player_pack "player"
+
 // starting actual window resolution
 window_width: i32 = 1280
 window_height: i32 = 720
@@ -137,10 +139,11 @@ main :: proc() {
 			delta := rl.GetFrameTime()
 
 			// temporary for now, this'll probably all go into a big, separate procedure called player_update or something :p
-			player_draw(&player, player_sprite)
-			player_input_process(&player, delta)
-			player_state_process(&player, delta)
-			player_air_state_process(&player, delta)
+			player_pack.player_draw(&player, player_sprite)
+			player_pack.player_global_process(&player, delta)
+			player_pack.player_input_process(&player, delta)
+			player_pack.player_state_process(&player, delta)
+			player_pack.player_air_state_process(&player, delta)
 
 			velocity_integrate(&player.position, player.velocity, delta)
 		}

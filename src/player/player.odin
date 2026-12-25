@@ -1,7 +1,7 @@
-package main
+package player
 
 import "core:fmt"
-import rlh "rl_helpers"
+import rlh "../rl_helpers"
 import rl "vendor:raylib"
 
 Input_Dir_X :: enum {
@@ -110,6 +110,45 @@ player_draw :: proc(player: ^Player, sprite: rl.Texture2D) {
 		0,
 		rl.WHITE,
 	)
+}
+
+player_global_process :: proc(player: ^Player, delta: f32) {
+	// apply gravity
+	// going upwards
+	if player.velocity.y < 0. {
+		player.velocity.y += JUMP_GRAVITY * delta
+	} else { 	// not going upwards
+		player.velocity.y += FALL_GRAVITY * delta
+	}
+
+	// direction stuff
+	player.prev_input_dir_x = player.input_dir_x
+	if rl.IsKeyDown(.LEFT) {
+		player.direction.x = .Left
+		player.input_dir_x = .Left
+	} else if rl.IsKeyDown(.RIGHT) {
+		player.direction.x = .Right
+		player.input_dir_x = .Right
+	} else {
+		player.input_dir_x = .None
+	}
+}
+
+player_state_process_new :: proc(player: ^Player, delta: f32) {
+	switch player.state {
+	case .Idle:
+		player_idle_state(player, delta)
+	}
+}
+
+player_idle_state :: proc(player: ^Player, delta: f32) {
+	// do literally nothing except transition into other states lmao, animations are not added yet.
+	ensure(player.velocity == Velocity{0, 0})
+
+	// TRANSITIONS
+	if rl.IsKeyDown(.LEFT) || rl.IsKeyDown(.RIGHT) {
+		if rl.IsKeyDown(.LEFT_SHIFT)
+	}
 }
 
 // check for user input, and act accordingly
