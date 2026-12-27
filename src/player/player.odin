@@ -2,6 +2,7 @@ package player
 
 import "core:fmt"
 
+import "../input"
 import mhps "../movable_helpers"
 import rlh "../raylib_helpers"
 import rl "vendor:raylib"
@@ -125,10 +126,10 @@ player_global_process :: proc(player: ^Player, delta: f32) {
 
 	// direction stuff
 	player.prev_input_dir_x = player.input_dir_x
-	if rl.IsKeyDown(.LEFT) {
+	if input.action_is_down(input.move_left) {
 		player.direction.x = .Left
 		player.input_dir_x = .Left
-	} else if rl.IsKeyDown(.RIGHT) {
+	} else if input.action_is_down(input.move_right) {
 		player.direction.x = .Right
 		player.input_dir_x = .Right
 	} else {
@@ -149,8 +150,8 @@ player_idle_state :: proc(player: ^Player, delta: f32) {
 	ensure(player.velocity == mhps.Velocity{0, 0})
 
 	// TRANSITIONS
-	if rl.IsKeyDown(.LEFT) || rl.IsKeyDown(.RIGHT) {
-		if rl.IsKeyDown(.LEFT_SHIFT) {  }
+	if input.action_is_down(input.move_left) || input.action_is_down(input.move_right) {
+		if input.action_is_down(input.run) {  }
 	}
 }
 
@@ -169,7 +170,7 @@ player_input_process :: proc(player: ^Player, delta: f32) {
 	}
 
 	// movement
-	running_toggle := rl.IsKeyDown(.LEFT_SHIFT)
+	running_toggle := input.action_is_down(input.run)
 
 	moving := false
 
@@ -177,11 +178,11 @@ player_input_process :: proc(player: ^Player, delta: f32) {
 	player.prev_input_dir_x = player.input_dir_x
 
 	// update direction
-	if rl.IsKeyDown(.LEFT) {
+	if input.action_is_down(input.move_left) {
 		player.direction.x = .Left
 		player.input_dir_x = .Left
 		moving = true
-	} else if rl.IsKeyDown(.RIGHT) {
+	} else if input.action_is_down(input.move_right) {
 		player.direction.x = .Right
 		player.input_dir_x = .Right
 		moving = true
@@ -283,7 +284,7 @@ player_state_process :: proc(player: ^Player, delta: f32) {
 
 player_air_state_process :: proc(player: ^Player, delta: f32) {
 	// .Grounded is set from .Falling eventually stopping
-	if rl.IsKeyPressed(.Z) && player.jumps_left > 0 {
+	if input.action_is_pressed(input.jump) && player.jumps_left > 0 {
 		player.air_state = .Jumping
 		player.velocity.y = player.attr.jump_vel
 		fmt.println("jumpin")

@@ -10,6 +10,7 @@ import vmem "core:mem/virtual"
 import rlh "raylib_helpers"
 import rl "vendor:raylib"
 
+import act_sys "action_system"
 import "input"
 import mhps "movable_helpers"
 import player_pack "player"
@@ -66,7 +67,7 @@ main :: proc() {
 		ensure(frame_arena_err == nil) // should probably add an actual error check here
 
 		// sprites and stuff
-		defer vmem.arena_destroy(&frame_arena)
+		defer vmem.arena_destroy(&sprite_arena)
 		sprite_arena_err := vmem.arena_init_growing(&sprite_arena)
 		ensure(sprite_arena_err == nil)
 
@@ -76,6 +77,10 @@ main :: proc() {
 		// sprites :3
 		sprite_alloc = vmem.arena_allocator(&sprite_arena)
 	}
+
+	// input setup
+	input.init_binds()
+	defer act_sys.input_system_destroy(&input.input_sys)
 
 	// window setup
 	rl.SetConfigFlags({.WINDOW_RESIZABLE})
@@ -89,14 +94,14 @@ main :: proc() {
 	rl.SetTextureFilter(viewport.texture, .POINT) // nearest neighbor, pixel art
 
 	// GAME SETUP
-	// input
-	input.init_binds()
-
+	// font stuff
 	font := rl.GetFontDefault()
 
+	// set working directories
 	rlh.set_raylib_asset_dir()
 	set_odin_working_dir()
 
+	// player stuff
 	player := player_pack.player_make_default()
 	player_sprite := rl.LoadTexture("assets/sprites/shovel-girl.png")
 	defer rl.UnloadTexture(player_sprite)
@@ -143,7 +148,7 @@ main :: proc() {
 		{
 			delta := rl.GetFrameTime()
 
-			input.input_update(&input.input_sys)
+			act_sys.input_update(&input.input_sys)
 
 			// temporary for now, this'll probably all go into a big, separate procedure called player_update or something :p
 			player_pack.player_draw(&player, player_sprite)
@@ -169,11 +174,12 @@ main :: proc() {
 		)
 		rl.EndDrawing()
 
-		// resource free
+		// resource free (per frame)
 		vmem.arena_free_all(&frame_arena)
 		vmem.arena_free_all(&sprite_arena)
-		input.input_system_destroy(&input.input_sys)
 	}
+
+	// resource free (game close)
 }
 
 set_odin_working_dir :: proc() {
