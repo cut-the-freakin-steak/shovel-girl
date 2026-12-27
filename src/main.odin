@@ -7,9 +7,11 @@ import "core:strings"
 
 import vmem "core:mem/virtual"
 
-import rlh "rl_helpers"
+import rlh "raylib_helpers"
 import rl "vendor:raylib"
 
+import "input"
+import mhps "movable_helpers"
 import player_pack "player"
 
 // starting actual window resolution
@@ -86,13 +88,16 @@ main :: proc() {
 	defer rl.UnloadRenderTexture(viewport)
 	rl.SetTextureFilter(viewport.texture, .POINT) // nearest neighbor, pixel art
 
-	// game setup
+	// GAME SETUP
+	// input
+	input.init_binds()
+
 	font := rl.GetFontDefault()
 
 	rlh.set_raylib_asset_dir()
 	set_odin_working_dir()
 
-	player := player_make_default()
+	player := player_pack.player_make_default()
 	player_sprite := rl.LoadTexture("assets/sprites/shovel-girl.png")
 	defer rl.UnloadTexture(player_sprite)
 
@@ -138,6 +143,8 @@ main :: proc() {
 		{
 			delta := rl.GetFrameTime()
 
+			input.input_update(&input.input_sys)
+
 			// temporary for now, this'll probably all go into a big, separate procedure called player_update or something :p
 			player_pack.player_draw(&player, player_sprite)
 			player_pack.player_global_process(&player, delta)
@@ -145,7 +152,7 @@ main :: proc() {
 			player_pack.player_state_process(&player, delta)
 			player_pack.player_air_state_process(&player, delta)
 
-			velocity_integrate(&player.position, player.velocity, delta)
+			mhps.velocity_integrate(&player.position, player.velocity, delta)
 		}
 		rl.EndTextureMode()
 
@@ -165,6 +172,7 @@ main :: proc() {
 		// resource free
 		vmem.arena_free_all(&frame_arena)
 		vmem.arena_free_all(&sprite_arena)
+		input.input_system_destroy(&input.input_sys)
 	}
 }
 

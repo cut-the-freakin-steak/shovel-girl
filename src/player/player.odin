@@ -1,7 +1,9 @@
 package player
 
 import "core:fmt"
-import rlh "../rl_helpers"
+
+import mhps "../movable_helpers"
+import rlh "../raylib_helpers"
 import rl "vendor:raylib"
 
 Input_Dir_X :: enum {
@@ -13,10 +15,10 @@ Input_Dir_X :: enum {
 // `direction` is for sprites and visual stuff, `input_dir_x` and its previous counterpart is for backend stuff mostly
 Player :: struct {
 	attr:                          Player_Attributes,
-	position:                      Position,
-	velocity:                      Velocity,
+	position:                      mhps.Position,
+	velocity:                      mhps.Velocity,
 	vel_x_before_turnaround:       f32,
-	direction:                     Direction,
+	direction:                     mhps.Direction,
 	input_dir_x, prev_input_dir_x: Input_Dir_X,
 	state, prev_state:             Player_State,
 	jumps_left:                    u8,
@@ -79,7 +81,7 @@ Player_Air_State :: enum {
 }
 
 // make a player with sensible defaults
-player_make_default :: proc(position: Position = {100, 100}) -> Player {
+player_make_default :: proc(position: mhps.Position = {100, 100}) -> Player {
 	return Player {
 		attr                    = PLAYER_DEFAULT_ATTRIBUTES,
 		position                = position,
@@ -134,8 +136,9 @@ player_global_process :: proc(player: ^Player, delta: f32) {
 	}
 }
 
+// TODO: AAAHHH
 player_state_process_new :: proc(player: ^Player, delta: f32) {
-	switch player.state {
+	#partial switch player.state {
 	case .Idle:
 		player_idle_state(player, delta)
 	}
@@ -143,11 +146,11 @@ player_state_process_new :: proc(player: ^Player, delta: f32) {
 
 player_idle_state :: proc(player: ^Player, delta: f32) {
 	// do literally nothing except transition into other states lmao, animations are not added yet.
-	ensure(player.velocity == Velocity{0, 0})
+	ensure(player.velocity == mhps.Velocity{0, 0})
 
 	// TRANSITIONS
 	if rl.IsKeyDown(.LEFT) || rl.IsKeyDown(.RIGHT) {
-		if rl.IsKeyDown(.LEFT_SHIFT)
+		if rl.IsKeyDown(.LEFT_SHIFT) {  }
 	}
 }
 
@@ -228,7 +231,7 @@ player_state_process :: proc(player: ^Player, delta: f32) {
 		decel *= 2
 	}
 
-	velocity_clamp_speed(&player.velocity, MAX_SPEED)
+	mhps.velocity_clamp_speed(&player.velocity, MAX_SPEED)
 
 	input_dir_x_num := f32(player.input_dir_x)
 
@@ -242,11 +245,11 @@ player_state_process :: proc(player: ^Player, delta: f32) {
 	switch player.state {
 	case .Idle: // nothing for now :p
 	case .Decelerating:
-		move_towards(&player.velocity.x, 0, decel * delta)
+		mhps.move_towards(&player.velocity.x, 0, decel * delta)
 
 	case .Walking:
 		// just move, smile
-		move_towards(&player.velocity.x, speed * input_dir_x_num, accel * delta)
+		mhps.move_towards(&player.velocity.x, speed * input_dir_x_num, accel * delta)
 
 	case .Running:
 		if player.input_dir_x == .None {
@@ -259,18 +262,18 @@ player_state_process :: proc(player: ^Player, delta: f32) {
 			break
 		}
 
-		move_towards(&player.velocity.x, speed * input_dir_x_num, accel * delta)
+		mhps.move_towards(&player.velocity.x, speed * input_dir_x_num, accel * delta)
 
 	case .WalkingTurn:
 		// just stop really fast pretty please
 		DECEL_FORCE_MULT :: 7
-		move_towards(&player.velocity.x, 0, decel * DECEL_FORCE_MULT * delta)
+		mhps.move_towards(&player.velocity.x, 0, decel * DECEL_FORCE_MULT * delta)
 
 	case .RunningTurn:
 		// NOTE(steak): direction can't change when doing turnaround while running
 		SLIDING_BACK_FORCE :: 100
 		SLIDING_BACK_SPEED :: 1500
-		move_towards(
+		mhps.move_towards(
 			&player.velocity.x,
 			SLIDING_BACK_FORCE * input_dir_x_num,
 			SLIDING_BACK_SPEED * delta,

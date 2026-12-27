@@ -3,13 +3,20 @@ package input
 import rl "vendor:raylib"
 
 // keyboard keybind
-Key_Bind :: struct {
-	key: rl.KeyboardKey,
-}
+Key_Bind :: rl.KeyboardKey
 
 // gamepad/controller button
-Pad_Button :: struct {
-	button: rl.GamepadButton,
+Pad_Button :: rl.GamepadButton
+
+// mouse button binding
+Mouse_Button :: rl.MouseButton
+
+// gamepad/controller axis
+Pad_Axis :: struct {
+	axis:       rl.GamepadAxis,
+	direction:  Axis_Direction,
+	deadzone:   f64,
+	was_active: bool,
 }
 
 Axis_Direction :: enum i8 {
@@ -17,19 +24,6 @@ Axis_Direction :: enum i8 {
 	Right = 1,
 	Up    = -1,
 	Down  = 1,
-}
-
-// gamepad/controller axis
-Pad_Axis :: struct {
-	axis:       rl.GamepadAxis,
-	direction:  Axis_Direction,
-	deadzone:   f32,
-	was_active: bool,
-}
-
-// mouse button binding
-Mouse_Button :: struct {
-	button: rl.MouseButton,
 }
 
 // any kind of input
@@ -72,7 +66,7 @@ input_system_destroy :: proc(input: ^Input_System) {
 }
 
 // registers an action into a given Input_System's action array
-register_action :: proc(input: ^Input_System, action: Action) -> Action_ID {
+action_register :: proc(input: ^Input_System, action: Action) -> Action_ID {
 	action := action
 	action.state.up = true
 
@@ -109,15 +103,14 @@ action_update :: proc(action: ^Action, gamepad_id: i32, gamepad_available: bool)
 		// check which kind of input each bind is
 		switch &type in bind {
 		case Key_Bind:
-			action.state.pressed = action.state.pressed || rl.IsKeyPressed(type.key)
-			action.state.down = action.state.down || rl.IsKeyDown(type.key)
+			action.state.pressed = action.state.pressed || rl.IsKeyPressed(type)
+			action.state.down = action.state.down || rl.IsKeyDown(type)
 
 		case Pad_Button:
 			if gamepad_available {
 				action.state.pressed =
-					action.state.pressed || rl.IsGamepadButtonPressed(gamepad_id, type.button)
-				action.state.down =
-					action.state.down || rl.IsGamepadButtonDown(gamepad_id, type.button)
+					action.state.pressed || rl.IsGamepadButtonPressed(gamepad_id, type)
+				action.state.down = action.state.down || rl.IsGamepadButtonDown(gamepad_id, type)
 			}
 
 		case Pad_Axis:
@@ -130,7 +123,7 @@ action_update :: proc(action: ^Action, gamepad_id: i32, gamepad_available: bool)
 			// get how much the joystick is leaning into the wanted axis
 			axis_value := rl.GetGamepadAxisMovement(gamepad_id, type.axis)
 
-			active := axis_value * f32(type.direction) > type.deadzone
+			active := f64(axis_value) * f64(type.direction) > type.deadzone
 
 			action.state.pressed = action.state.pressed || (active && !type.was_active)
 			action.state.down = action.state.down || active
@@ -139,8 +132,8 @@ action_update :: proc(action: ^Action, gamepad_id: i32, gamepad_available: bool)
 			type.was_active = active
 
 		case Mouse_Button:
-			action.state.pressed = action.state.pressed || rl.IsMouseButtonPressed(type.button)
-			action.state.down = action.state.down || rl.IsMouseButtonDown(type.button)
+			action.state.pressed = action.state.pressed || rl.IsMouseButtonPressed(type)
+			action.state.down = action.state.down || rl.IsMouseButtonDown(type)
 		}
 	}
 
