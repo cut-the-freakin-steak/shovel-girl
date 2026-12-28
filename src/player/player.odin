@@ -116,20 +116,37 @@ player_draw :: proc(player: ^Player, sprite: rl.Texture2D) {
 }
 
 player_global_process :: proc(player: ^Player, delta: f32) {
+	MAX_SPEED :: 5000 // please don't go past this bruh
+	mhps.velocity_clamp_speed(&player.velocity, MAX_SPEED)
+
 	// apply gravity
-	// going upwards
 	if player.velocity.y < 0. {
-		player.velocity.y += JUMP_GRAVITY * delta
-	} else { 	// not going upwards
-		player.velocity.y += FALL_GRAVITY * delta
+		player.velocity.y += JUMP_GRAVITY * delta // going upwards
+	} else {
+		player.velocity.y += FALL_GRAVITY * delta // not going upwards
 	}
 
 	// direction stuff
 	player.prev_input_dir_x = player.input_dir_x
-	if input.action_is_down(input.move_left) {
+	if input.action_is_down(input.acts.move_left) {
 		player.direction.x = .Left
 		player.input_dir_x = .Left
-	} else if input.action_is_down(input.move_right) {
+	} else if input.action_is_down(input.acts.move_right) {
+		player.direction.x = .Right
+		player.input_dir_x = .Right
+	} else {
+		player.input_dir_x = .None
+	}
+
+	// input related stuff
+	// update previous direction (for turnaround)
+	player.prev_input_dir_x = player.input_dir_x
+
+	// update directions
+	if input.action_is_down(input.acts.move_left) {
+		player.direction.x = .Left
+		player.input_dir_x = .Left
+	} else if input.action_is_down(input.acts.move_right) {
 		player.direction.x = .Right
 		player.input_dir_x = .Right
 	} else {
@@ -137,28 +154,8 @@ player_global_process :: proc(player: ^Player, delta: f32) {
 	}
 }
 
-// TODO: AAAHHH
-player_state_process_new :: proc(player: ^Player, delta: f32) {
-	#partial switch player.state {
-	case .Idle:
-		player_idle_state(player, delta)
-	}
-}
-
-player_idle_state :: proc(player: ^Player, delta: f32) {
-	// do literally nothing except transition into other states lmao, animations are not added yet.
-	ensure(player.velocity == mhps.Velocity{0, 0})
-
-	// TRANSITIONS
-	if input.action_is_down(input.move_left) || input.action_is_down(input.move_right) {
-		if input.action_is_down(input.run) {  }
-	}
-}
-
 // check for user input, and act accordingly
 player_input_process :: proc(player: ^Player, delta: f32) {
-	// REGULAR STATE INPUT
-	// -------------------------------------------------------------------
 	// update running turnaround timer
 	running_turn_complete := rlh.timer_update(&player.running_turn_push_timer)
 
@@ -170,32 +167,9 @@ player_input_process :: proc(player: ^Player, delta: f32) {
 	}
 
 	// movement
-	running_toggle := input.action_is_down(input.run)
+	running_toggle := input.action_is_down(input.acts.run)
 
 	moving := false
-
-	// update previous direction (for turnaround)
-	player.prev_input_dir_x = player.input_dir_x
-
-	// update direction
-	if input.action_is_down(input.move_left) {
-		player.direction.x = .Left
-		player.input_dir_x = .Left
-		moving = true
-	} else if input.action_is_down(input.move_right) {
-		player.direction.x = .Right
-		player.input_dir_x = .Right
-		moving = true
-	} else if running_toggle {
-		player.input_dir_x = .None
-		moving = true
-	} else {
-		player.input_dir_x = .None
-		moving = false
-	}
-
-	// update previous state
-	player.prev_state = player.state
 
 	// moving one way, but pushing the other
 	opposing_vel := player.velocity.x * f32(player.input_dir_x) < 0
@@ -215,13 +189,10 @@ player_input_process :: proc(player: ^Player, delta: f32) {
 	} else {
 		player.state = .Idle
 	}
-	// -------------------------------------------------------------------
 }
 
 // check the state of a player, and do whatever needs to be done depending on it
 player_state_process :: proc(player: ^Player, delta: f32) {
-	MAX_SPEED :: 5000 // please don't go past this bruh
-
 	speed := player.attr.speed
 	accel := player.attr.accel
 	decel := player.attr.decel
@@ -232,8 +203,6 @@ player_state_process :: proc(player: ^Player, delta: f32) {
 		decel *= 2
 	}
 
-	mhps.velocity_clamp_speed(&player.velocity, MAX_SPEED)
-
 	input_dir_x_num := f32(player.input_dir_x)
 
 	if player.state == .RunningTurn && player.prev_state != .RunningTurn {
@@ -243,15 +212,8 @@ player_state_process :: proc(player: ^Player, delta: f32) {
 		player.vel_x_before_turnaround = player.velocity.x
 	}
 
-	switch player.state {
+	#partial switch player.state {
 	case .Idle: // nothing for now :p
-	case .Decelerating:
-		mhps.move_towards(&player.velocity.x, 0, decel * delta)
-
-	case .Walking:
-		// just move, smile
-		mhps.move_towards(&player.velocity.x, speed * input_dir_x_num, accel * delta)
-
 	case .Running:
 		if player.input_dir_x == .None {
 			input_dir_x_num = f32(player.direction.x)
@@ -279,41 +241,5 @@ player_state_process :: proc(player: ^Player, delta: f32) {
 			SLIDING_BACK_FORCE * input_dir_x_num,
 			SLIDING_BACK_SPEED * delta,
 		)
-	}
-}
-
-player_air_state_process :: proc(player: ^Player, delta: f32) {
-	// .Grounded is set from .Falling eventually stopping
-	if input.action_is_pressed(input.jump) && player.jumps_left > 0 {
-		player.air_state = .Jumping
-		player.velocity.y = player.attr.jump_vel
-		fmt.println("jumpin")
-	} else if player.velocity.y > 0 {
-		player.air_state = .Falling
-		fmt.println("fallin")
-	} else if player.velocity.y == 0 {
-		player.air_state = .Grounded
-		player.jumps_left = player.attr.max_jumps
-		fmt.println("groundin")
-	}
-
-	// gravity
-	if player.air_state != .Grounded {
-		if player.velocity.y < 0 {
-			player.velocity.y += player.attr.jump_gravity * delta
-		} else {
-			player.velocity.y += player.attr.fall_gravity * delta
-		}
-	}
-
-	if player.velocity.y > player.attr.terminal_vel {
-		player.velocity.y = player.attr.terminal_vel
-	}
-
-	// HACK(steak): make the player not fall through the screen pretty please, remove later
-	if player.position.y > 120 {
-		player.position.y = 120
-		player.velocity.y = 0
-		player.air_state = .Grounded
 	}
 }

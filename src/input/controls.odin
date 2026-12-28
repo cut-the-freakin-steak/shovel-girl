@@ -2,8 +2,6 @@
 
 package input
 
-import "core:fmt"
-
 import act_sys "../action_system"
 import rl "vendor:raylib"
 
@@ -14,10 +12,14 @@ input_sys := act_sys.Input_System{}
 stick_deadzone := 0.25
 
 // declare, but not define binds on a global scale
-move_left: act_sys.Action_ID
-move_right: act_sys.Action_ID
-run: act_sys.Action_ID
-jump: act_sys.Action_ID
+Actions :: struct {
+	move_left:  act_sys.Action_ID,
+	move_right: act_sys.Action_ID,
+	run:        act_sys.Action_ID,
+	jump:       act_sys.Action_ID,
+}
+
+acts: Actions
 
 // THIS IS WHERE THE BINDS ARE AT :speaking-head:
 init_binds :: proc() {
@@ -32,7 +34,7 @@ init_binds :: proc() {
 			},
 		},
 	}
-	move_left = act_sys.action_register(&input_sys, move_left_act)
+	acts.move_left = act_sys.action_register(&input_sys, move_left_act)
 
 	move_right_act := act_sys.Action {
 		binds = {
@@ -45,7 +47,7 @@ init_binds :: proc() {
 			},
 		},
 	}
-	move_right = act_sys.action_register(&input_sys, move_right_act)
+	acts.move_right = act_sys.action_register(&input_sys, move_right_act)
 
 	run_act := act_sys.Action {
 		binds = {
@@ -53,7 +55,7 @@ init_binds :: proc() {
 			rl.GamepadButton.RIGHT_TRIGGER_2,
 		},
 	}
-	run = act_sys.action_register(&input_sys, run_act)
+	acts.run = act_sys.action_register(&input_sys, run_act)
 
 	jump_act := act_sys.Action {
 		binds = {
@@ -61,5 +63,5 @@ init_binds :: proc() {
 			rl.GamepadButton.RIGHT_FACE_DOWN,
 		},
 	}
-	jump = act_sys.action_register(&input_sys, jump_act)
+	acts.jump = act_sys.action_register(&input_sys, jump_act)
 }

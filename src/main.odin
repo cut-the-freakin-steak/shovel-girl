@@ -154,8 +154,8 @@ main :: proc() {
 			player_pack.player_draw(&player, player_sprite)
 			player_pack.player_global_process(&player, delta)
 			player_pack.player_input_process(&player, delta)
-			player_pack.player_state_process(&player, delta)
-			player_pack.player_air_state_process(&player, delta)
+			// player_pack.player_state_process(&player, delta)
+			player_pack.player_state_process_new(&player, delta)
 
 			mhps.velocity_integrate(&player.position, player.velocity, delta)
 		}
