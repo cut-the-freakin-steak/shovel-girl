@@ -43,7 +43,12 @@ player_state_process_new :: proc(player: ^Player, delta: f32) {
 }
 
 player_change_state :: proc(player: ^Player, next: Player_State) {
+	// don't change states if transitioning to the same one
 	if player.state == next do return
+
+	// cant do turn around while in the air
+	if (next == .WalkingTurn || next == .RunningTurn) && player.air_state != .Grounded do return
+
 	player.prev_state = player.state
 	player.state = next
 
@@ -150,8 +155,8 @@ player_running_state :: proc(player: ^Player, delta: f32) {
 
 // just stop really fast pretty please
 player_walking_turn_state :: proc(player: ^Player, delta: f32) {
-	DECEL_FORCE_MULT :: 7
-	mhps.move_towards(&player.velocity.x, 0, player.attrs.decel * DECEL_FORCE_MULT * delta)
+	decel_force_mult: f32 = 7.0
+	mhps.move_towards(&player.velocity.x, 0, player.attrs.decel * decel_force_mult * delta)
 
 	// TRANSITIONS
 	opposing_vel := player.velocity.x * f32(player.input_dir_x) < 0
