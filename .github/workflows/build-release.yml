@@ -98,11 +98,13 @@ jobs:
             --pattern 'odin-linux-amd64-*.tar.gz' --dir /tmp --clobber
           sudo mkdir -p /opt/odin
           sudo tar -xzf /tmp/odin-linux-amd64-*.tar.gz -C /opt/odin --strip-components=1
+          echo "/opt/odin" >> "$GITHUB_PATH"
+
+          /opt/odin/odin version
 
           # curl -L "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-linux-amd64-${ODIN_VERSION}.tar.gz" -o /tmp/odin.tar.gz
           # sudo mkdir -p /opt/odin
           # sudo tar -xzf /tmp/odin.tar.gz -C /opt/odin --strip-components=1
-          # echo "/opt/odin" >> "$GITHUB_PATH"
 
       - name: install dependencies (macOS)
         if: runner.os == 'macOS'
