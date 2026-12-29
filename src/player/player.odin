@@ -1,7 +1,5 @@
 package player
 
-import "core:fmt"
-
 import "../input"
 import mhps "../movable_helpers"
 import rlh "../raylib_helpers"
@@ -15,7 +13,7 @@ Input_Dir_X :: enum {
 
 // `direction` is for sprites and visual stuff, `input_dir_x` and its previous counterpart is for backend stuff mostly
 Player :: struct {
-	attr:                          Player_Attributes,
+	attrs:                         Player_Attributes,
 	position:                      mhps.Position,
 	velocity:                      mhps.Velocity,
 	vel_x_before_turnaround:       f32,
@@ -84,7 +82,7 @@ Player_Air_State :: enum {
 // make a player with sensible defaults
 player_make_default :: proc(position: mhps.Position = {100, 100}) -> Player {
 	return Player {
-		attr                    = PLAYER_DEFAULT_ATTRIBUTES,
+		attrs                   = PLAYER_DEFAULT_ATTRIBUTES,
 		position                = position,
 		velocity                = {0, 0},
 		direction               = {.Right, .Down},
@@ -119,127 +117,22 @@ player_global_process :: proc(player: ^Player, delta: f32) {
 	MAX_SPEED :: 5000 // please don't go past this bruh
 	mhps.velocity_clamp_speed(&player.velocity, MAX_SPEED)
 
-	// apply gravity
-	if player.velocity.y < 0. {
-		player.velocity.y += JUMP_GRAVITY * delta // going upwards
-	} else {
-		player.velocity.y += FALL_GRAVITY * delta // not going upwards
-	}
-
-	// direction stuff
-	player.prev_input_dir_x = player.input_dir_x
-	if input.action_is_down(input.acts.move_left) {
-		player.direction.x = .Left
-		player.input_dir_x = .Left
-	} else if input.action_is_down(input.acts.move_right) {
-		player.direction.x = .Right
-		player.input_dir_x = .Right
-	} else {
-		player.input_dir_x = .None
-	}
-
 	// input related stuff
 	// update previous direction (for turnaround)
 	player.prev_input_dir_x = player.input_dir_x
 
 	// update directions
 	if input.action_is_down(input.acts.move_left) {
-		player.direction.x = .Left
+		if player.state != .RunningTurn {
+			player.direction.x = .Left
+		}
 		player.input_dir_x = .Left
 	} else if input.action_is_down(input.acts.move_right) {
-		player.direction.x = .Right
+		if player.state != .RunningTurn {
+			player.direction.x = .Right
+		}
 		player.input_dir_x = .Right
 	} else {
 		player.input_dir_x = .None
-	}
-}
-
-// check for user input, and act accordingly
-player_input_process :: proc(player: ^Player, delta: f32) {
-	// update running turnaround timer
-	running_turn_complete := rlh.timer_update(&player.running_turn_push_timer)
-
-	if player.running_turn_push_timer.active &&
-	   !running_turn_complete &&
-	   player.state == .RunningTurn {
-		player.prev_state = player.state
-		return
-	}
-
-	// movement
-	running_toggle := input.action_is_down(input.acts.run)
-
-	moving := false
-
-	// moving one way, but pushing the other
-	opposing_vel := player.velocity.x * f32(player.input_dir_x) < 0
-
-	if opposing_vel {
-		if player.prev_state == .Running || player.prev_state == .RunningTurn {
-			player.state = .RunningTurn
-		} else {
-			player.state = .WalkingTurn
-		}
-	} else if running_toggle {
-		player.state = .Running
-	} else if moving {
-		player.state = .Walking
-	} else if player.velocity.x != 0 {
-		player.state = .Decelerating
-	} else {
-		player.state = .Idle
-	}
-}
-
-// check the state of a player, and do whatever needs to be done depending on it
-player_state_process :: proc(player: ^Player, delta: f32) {
-	speed := player.attr.speed
-	accel := player.attr.accel
-	decel := player.attr.decel
-
-	if player.state == .Running {
-		speed *= 2
-		accel *= 2
-		decel *= 2
-	}
-
-	input_dir_x_num := f32(player.input_dir_x)
-
-	if player.state == .RunningTurn && player.prev_state != .RunningTurn {
-		// start the pushback timer
-		rlh.timer_activate(&player.running_turn_push_timer)
-		// need this to go back to after we finish a running turnaround :p
-		player.vel_x_before_turnaround = player.velocity.x
-	}
-
-	#partial switch player.state {
-	case .Idle: // nothing for now :p
-	case .Running:
-		if player.input_dir_x == .None {
-			input_dir_x_num = f32(player.direction.x)
-		}
-
-		// get us back to our velocity before the turnaround
-		if player.prev_state == .RunningTurn {
-			player.velocity.x = abs(player.vel_x_before_turnaround) * input_dir_x_num
-			break
-		}
-
-		mhps.move_towards(&player.velocity.x, speed * input_dir_x_num, accel * delta)
-
-	case .WalkingTurn:
-		// just stop really fast pretty please
-		DECEL_FORCE_MULT :: 7
-		mhps.move_towards(&player.velocity.x, 0, decel * DECEL_FORCE_MULT * delta)
-
-	case .RunningTurn:
-		// NOTE(steak): direction can't change when doing turnaround while running
-		SLIDING_BACK_FORCE :: 100
-		SLIDING_BACK_SPEED :: 1500
-		mhps.move_towards(
-			&player.velocity.x,
-			SLIDING_BACK_FORCE * input_dir_x_num,
-			SLIDING_BACK_SPEED * delta,
-		)
 	}
 }

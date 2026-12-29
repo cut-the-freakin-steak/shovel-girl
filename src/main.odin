@@ -151,13 +151,10 @@ main :: proc() {
 			act_sys.input_update(&input.input_sys)
 
 			// temporary for now, this'll probably all go into a big, separate procedure called player_update or something :p
-			player_pack.player_draw(&player, player_sprite)
 			player_pack.player_global_process(&player, delta)
-			player_pack.player_input_process(&player, delta)
-			// player_pack.player_state_process(&player, delta)
 			player_pack.player_state_process_new(&player, delta)
-
 			mhps.velocity_integrate(&player.position, player.velocity, delta)
+			player_pack.player_draw(&player, player_sprite)
 		}
 		rl.EndTextureMode()
 

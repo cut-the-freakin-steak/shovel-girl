@@ -2,7 +2,7 @@ package player
 
 import "../input"
 import mhps "../movable_helpers"
-import "core:fmt"
+import rlh "../raylib_helpers"
 
 player_state_process_new :: proc(player: ^Player, delta: f32) {
 	// update previous state
@@ -18,6 +18,15 @@ player_state_process_new :: proc(player: ^Player, delta: f32) {
 
 	case .Walking:
 		player_walking_state(player, delta)
+
+	case .Running:
+		player_running_state(player, delta)
+
+	case .WalkingTurn:
+		player_walking_turn_state(player, delta)
+
+	case .RunningTurn:
+		player_running_turn_state(player, delta)
 	}
 
 	// aerial states
@@ -33,39 +42,56 @@ player_state_process_new :: proc(player: ^Player, delta: f32) {
 	}
 }
 
-// REGULAR STATE PROCESSING
+player_change_state :: proc(player: ^Player, next: Player_State) {
+	if player.state == next do return
+	player.prev_state = player.state
+	player.state = next
 
-// currently does literally nothing except transition into other states lmao, animations are not added yet.
-player_idle_state :: proc(player: ^Player, delta: f32) {
-	ensure(player.velocity.x == 0)
+	#partial switch next {
+	case .RunningTurn:
+		// start the pushback timer
+		rlh.timer_activate(&player.running_turn_push_timer)
+		// need this to go back to after we finish a running turnaround :p
+		player.vel_x_before_turnaround = player.velocity.x
 
-	// TRANSITIONS
-	if input.action_is_down(input.acts.move_left) || input.action_is_down(input.acts.move_right) {
-		if input.action_is_down(input.acts.run) {
-			player.state = .Running
-		} else {
-			player.state = .Walking
+	case .Running:
+		// get us back to our velocity before the turnaround
+		if player.prev_state == .RunningTurn {
+			player.velocity.x = abs(player.vel_x_before_turnaround) * f32(player.direction.x)
 		}
 	}
 }
 
+// REGULAR STATE PROCESSING
+
+// currently does literally nothing except transition into other states lmao, animations are not added yet.
+player_idle_state :: proc(player: ^Player, delta: f32) {
+	// TRANSITIONS
+	if input.action_is_down(input.acts.run) {
+		player_change_state(player, .Running)
+	} else if input.action_is_down(input.acts.move_left) ||
+	   input.action_is_down(input.acts.move_right) {
+		player_change_state(player, .Walking)
+	}
+}
+
 player_decelerating_state :: proc(player: ^Player, delta: f32) {
-	mhps.move_towards(&player.velocity.x, 0, player.attr.decel * delta)
+	mhps.move_towards(&player.velocity.x, 0, player.attrs.decel * delta)
 
 	// TRANSITIONS
 	if input.action_is_down(input.acts.run) {
-		player.state = .Running
+		player_change_state(player, .Running)
 	} else if input.action_is_down(input.acts.move_left) ||
 	   input.action_is_down(input.acts.move_right) {
 		// walking one way, pushing the other
 		opposing_vel := player.velocity.x * f32(player.input_dir_x) < 0
 		if opposing_vel {
-			player.state = .WalkingTurn
+			player_change_state(player, .WalkingTurn)
 		} else {
-			player.state = .Walking
+			player_change_state(player, .Walking)
 		}
 	} else if player.velocity.x == 0 {
-		player.state = .Idle
+		player_change_state(player, .Idle)
 	}
 }
 
@@ -73,14 +99,94 @@ player_walking_state :: proc(player: ^Player, delta: f32) {
 	input_dir_x_num := f32(player.input_dir_x)
 	mhps.move_towards(
 		&player.velocity.x,
-		player.attr.speed * input_dir_x_num,
-		player.attr.accel * delta,
+		player.attrs.speed * input_dir_x_num,
+		player.attrs.accel * delta,
 	)
 
 	// TRANSITIONS
 	if input.action_is_down(input.acts.run) {
-		player.state = .Running
+		player_change_state(player, .Running)
 	} else if input.action_is_down(input.acts.move_left) ||
 	   input.action_is_down(input.acts.move_right) {
+		opposing_vel := player.velocity.x * f32(player.input_dir_x) < 0
+		if opposing_vel {
+			player_change_state(player, .WalkingTurn)
+		}
+	} else {
+		player_change_state(player, .Decelerating)
+	}
+}
+
+player_running_state :: proc(player: ^Player, delta: f32) {
+	input_dir_x_num := f32(player.input_dir_x)
+	if player.input_dir_x == .None {
+		input_dir_x_num = f32(player.direction.x)
+	}
+
+	SPEED_BOOST :: 2
+	ACCELERATION_BOOST :: 2
+
+	mhps.move_towards(
+		&player.velocity.x,
+		player.attrs.speed * SPEED_BOOST * input_dir_x_num,
+		player.attrs.accel * ACCELERATION_BOOST * delta,
+	)
+
+	// TRANSITIONS
+	if input.action_is_down(input.acts.run) {
+		opposing_vel := player.velocity.x * f32(player.input_dir_x) < 0
+		if opposing_vel {
+			player_change_state(player, .RunningTurn)
+		}
+	} else {
+		if input.action_is_down(input.acts.move_left) ||
+		   input.action_is_down(input.acts.move_right) {
+			player_change_state(player, .Walking)
+		} else {
+			player_change_state(player, .Decelerating)
+		}
+	}
+}
+
+// just stop really fast pretty please
+player_walking_turn_state :: proc(player: ^Player, delta: f32) {
+	DECEL_FORCE_MULT :: 7
+	mhps.move_towards(&player.velocity.x, 0, player.attrs.decel * DECEL_FORCE_MULT * delta)
+
+	// TRANSITIONS
+	opposing_vel := player.velocity.x * f32(player.input_dir_x) < 0
+	if !opposing_vel { 	// at zero :333
+		if input.action_is_down(input.acts.run) {
+			player_change_state(player, .Running)
+		} else if input.action_is_down(input.acts.move_left) ||
+		   input.action_is_down(input.acts.move_right) {
+			player_change_state(player, .Walking)
+		} else {
+			player_change_state(player, .Decelerating)
+		}
+	}
+}
+
+player_running_turn_state :: proc(player: ^Player, delta: f32) {
+	// update running turnaround timer
+	rlh.timer_update(&player.running_turn_push_timer)
+	running_turn_complete := !player.running_turn_push_timer.active
+
+	// NOTE(steak): shouldn't be able to change while in this state
+	dir_x_num := f32(player.direction.x)
+
+	if !running_turn_complete {
+		SLIDING_BACK_FORCE :: 100
+		SLIDING_BACK_SPEED :: 1500
+		mhps.move_towards(
+			&player.velocity.x,
+			SLIDING_BACK_FORCE * dir_x_num,
+			SLIDING_BACK_SPEED * delta,
+		)
+	} else { 	// TRANSITION (no 'S' this time lol)
+		// if they're not on the ground, stall in the air until they fall to the ground
+		if player.air_state == .Grounded {
+			player_change_state(player, .Running)
+		}
 	}
 }
