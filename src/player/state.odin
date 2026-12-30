@@ -8,6 +8,19 @@ player_state_process_new :: proc(player: ^Player, delta: f32) {
 	// update previous state
 	player.prev_state = player.state
 
+	// aerial states
+	// some grounded states may depend on aerial states, so it gets processed first
+	switch player.air_state {
+	case .Grounded:
+		player_grounded_air_state(player)
+
+	case .Falling:
+		player_falling_air_state(player, delta)
+
+	case .Jumping:
+		player_jumping_air_state(player, delta)
+	}
+
 	// general states
 	switch player.state {
 	case .Idle:
@@ -27,18 +40,6 @@ player_state_process_new :: proc(player: ^Player, delta: f32) {
 
 	case .RunningTurn:
 		player_running_turn_state(player, delta)
-	}
-
-	// aerial states
-	switch player.air_state {
-	case .Grounded:
-		player_grounded_air_state(player)
-
-	case .Falling:
-		player_falling_air_state(player, delta)
-
-	case .Jumping:
-		player_jumping_air_state(player, delta)
 	}
 }
 
@@ -123,33 +124,24 @@ player_walking_state :: proc(player: ^Player, delta: f32) {
 }
 
 player_running_state :: proc(player: ^Player, delta: f32) {
-	input_dir_x_num := f32(player.input_dir_x)
-	if player.input_dir_x == .None {
-		input_dir_x_num = f32(player.direction.x)
-	}
-
 	SPEED_BOOST :: 2
 	ACCELERATION_BOOST :: 2
 
 	mhps.move_towards(
 		&player.velocity.x,
-		player.attrs.speed * SPEED_BOOST * input_dir_x_num,
+		player.attrs.speed * SPEED_BOOST * f32(player.direction.x),
 		player.attrs.accel * ACCELERATION_BOOST * delta,
 	)
 
 	// TRANSITIONS
-	if input.action_is_down(input.acts.run) {
-		opposing_vel := player.velocity.x * f32(player.input_dir_x) < 0
-		if opposing_vel {
-			player_change_state(player, .RunningTurn)
-		}
+	opposing_vel := player.velocity.x * f32(player.input_dir_x) < 0
+	if input.action_is_down(input.acts.run) && opposing_vel {
+		player_change_state(player, .RunningTurn)
+	} else if input.action_is_down(input.acts.move_left) ||
+	   input.action_is_down(input.acts.move_right) {
+		player_change_state(player, .Walking)
 	} else {
-		if input.action_is_down(input.acts.move_left) ||
-		   input.action_is_down(input.acts.move_right) {
-			player_change_state(player, .Walking)
-		} else {
-			player_change_state(player, .Decelerating)
-		}
+		player_change_state(player, .Decelerating)
 	}
 }
 

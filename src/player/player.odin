@@ -123,12 +123,12 @@ player_global_process :: proc(player: ^Player, delta: f32) {
 
 	// update directions
 	if input.action_is_down(input.acts.move_left) {
-		if player.state != .RunningTurn {
+		if player.state != .RunningTurn && player.air_state == .Grounded {
 			player.direction.x = .Left
 		}
 		player.input_dir_x = .Left
 	} else if input.action_is_down(input.acts.move_right) {
-		if player.state != .RunningTurn {
+		if player.state != .RunningTurn && player.air_state == .Grounded {
 			player.direction.x = .Right
 		}
 		player.input_dir_x = .Right
