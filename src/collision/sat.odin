@@ -234,7 +234,7 @@ collide_circle_circle :: proc(a, b: Circle) -> (info: Collision_Info, hit: bool)
 	return {normal = normal, depth = rad_sum - dist}, true
 }
 
-collide :: proc(a, b: Shape) -> (info: Collision_Info, hit: bool) {
+sat_collides :: proc(a, b: Shape) -> (info: Collision_Info, hit: bool) {
 	switch shape_a in a {
 	case Circle:
 		switch shape_b in b {
