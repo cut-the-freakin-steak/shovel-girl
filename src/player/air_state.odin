@@ -1,8 +1,8 @@
 package player
 
 import "../input"
-import "core:fmt"
 
+// transition between the air state the player's at right now, and the next one
 player_change_air_state :: proc(player: ^Player, next: Player_Air_State) {
 	if player.air_state == next do return
 	player.air_state = next
@@ -17,8 +17,8 @@ player_change_air_state :: proc(player: ^Player, next: Player_Air_State) {
 
 // AIR STATE PROCESSING
 
+// just on the ground... groudin,,,,
 player_grounded_air_state :: proc(player: ^Player) {
-	fmt.println("vro im grounded")
 	// TEMP(steak): this will get removed when i actually do collisions, and make collisions stop stuff
 	player.position.y = 120
 	player.jumps_left = player.attrs.max_jumps
@@ -31,9 +31,8 @@ player_grounded_air_state :: proc(player: ^Player) {
 	}
 }
 
+// hey lois this reminds me of that one ultrakill level
 player_falling_air_state :: proc(player: ^Player, delta: f32) {
-	fmt.println("aah im falling")
-
 	// apply gravity, don't go past terminal velocity
 	player.velocity.y = min(
 		player.velocity.y + player.attrs.fall_gravity * delta,
@@ -52,10 +51,9 @@ player_falling_air_state :: proc(player: ^Player, delta: f32) {
 	}
 }
 
+// all my homies be accelerating upwards, pushing against the force of gravity
 // the actual velocity change happens in the transition, as it should only happen on one frame
 player_jumping_air_state :: proc(player: ^Player, delta: f32) {
-	fmt.println("oh yeah im jumping")
-
 	// apply gravity
 	player.velocity.y += player.attrs.jump_gravity * delta
 

@@ -1,6 +1,5 @@
 package action_system
 
-import "core:fmt"
 import rl "vendor:raylib"
 
 // keyboard keybind

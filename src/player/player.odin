@@ -1,5 +1,6 @@
 package player
 
+import coll "../collision"
 import "../input"
 import mhps "../movable_helpers"
 import rlh "../raylib_helpers"
@@ -14,6 +15,7 @@ Input_Dir_X :: enum {
 // `direction` is for sprites and visual stuff, `input_dir_x` and its previous counterpart is for backend stuff mostly
 Player :: struct {
 	attrs:                         Player_Attributes,
+	coll_body:                     coll.Body,
 	position:                      mhps.Position,
 	velocity:                      mhps.Velocity,
 	vel_x_before_turnaround:       f32,
@@ -83,6 +85,7 @@ Player_Air_State :: enum {
 player_make_default :: proc(position: mhps.Position = {100, 100}) -> Player {
 	return Player {
 		attrs                   = PLAYER_DEFAULT_ATTRIBUTES,
+		coll_body               = coll.body_make(position, mhps.Velocity{0, 0}),
 		position                = position,
 		velocity                = {0, 0},
 		direction               = {.Right, .Down},
@@ -123,12 +126,16 @@ player_global_process :: proc(player: ^Player, delta: f32) {
 
 	// update directions
 	if input.action_is_down(input.acts.move_left) {
-		if player.state != .RunningTurn && player.air_state == .Grounded {
+		if player.state != .RunningTurn &&
+		   (player.air_state == .Grounded ||
+				   (player.air_state != .Grounded && player.state != .Running)) {
 			player.direction.x = .Left
 		}
 		player.input_dir_x = .Left
 	} else if input.action_is_down(input.acts.move_right) {
-		if player.state != .RunningTurn && player.air_state == .Grounded {
+		if player.state != .RunningTurn &&
+		   (player.air_state == .Grounded ||
+				   (player.air_state != .Grounded && player.state != .Running)) {
 			player.direction.x = .Right
 		}
 		player.input_dir_x = .Right

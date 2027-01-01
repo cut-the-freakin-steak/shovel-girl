@@ -3,7 +3,6 @@ package main
 import "core:fmt"
 import "core:mem"
 import "core:os"
-import "core:strings"
 
 import vmem "core:mem/virtual"
 
@@ -95,7 +94,7 @@ main :: proc() {
 
 	// GAME SETUP
 	// font stuff
-	font := rl.GetFontDefault()
+	// font := rl.GetFontDefault()
 
 	// set working directories
 	rlh.set_raylib_asset_dir()

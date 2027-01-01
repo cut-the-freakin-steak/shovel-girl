@@ -1,6 +1,5 @@
 package rl_helpers
 
-import "core:math"
 import rl "vendor:raylib"
 
 // a simple timer to use with raylib. duration is in seconds
